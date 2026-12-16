@@ -46,6 +46,9 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
     Mietwohnungen (oder sein Auto), zahlt **doppelt** – aber Zeit ist Geld: wenig Geduld!
   - **Bösch** kommt zweimal am Tag, redet Schweizerdeutsch («Hoi Ivan!»), bringt meist
     Sachen zum Online-Verkaufen oder bestellt Pizza und rundet grosszügig auf (+50 %).
+  - **Barbara, die legendäre Eidgenossin** (mit Edelweiss) kommt zweimal am Tag, fragt immer
+    «Wo ist Simon?» und findet, «Es gaht nöd uf!» – vor allem, wenn ihre Tür klemmt.
+    Bringt meist Tür- und Online-Aufträge, zahlt +40 %.
   - Neue Stammkunden: in `src/data.js` bei `REGULARS` eintragen und das Aussehen in
     `src/art.js` bei `CUSTOMER_SPECS` mit `special: '<name>'` hinzufügen.
 - Die Zeit läuft immer weiter – auch während der Minispiele.

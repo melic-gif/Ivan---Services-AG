@@ -184,6 +184,24 @@ const REGULARS = {
       door: 'Mini Tür klemmt scho wieder!',
     },
   },
+  barbara: {
+    name: 'Barbara', color: '#b71c1c', icon: 'ic_edelweiss',
+    visits: [[30, 90], [160, 215]],
+    patience: 1.0,
+    pay: 1.4, payText: 'Barbara zahlt aufs Rappen genau – plus Trinkgeld!',
+    jobs: { door: 0.4, online: 0.3 },
+    toast: 'Barbara, die legendäre Eidgenossin, ist da!',
+    hello: ['Grüezi Ivan!', 'Wo ist Simon?', 'Hoi Ivan – hesch de Simon gseh?'],
+    happy: ['Merci vielmal, Ivan!', 'Tipptopp!', 'So, jetzt gaht s uf!'],
+    angry: ['Es gaht nöd uf!', 'Wo ist Simon?!', 'Das gaht eifach nöd uf!'],
+    lux: ['Schöni Uhr – aber gaht d Rechnig uf?', 'Ivan, wo ist Simon?', 'Tipptopp gchleidet, Ivan!'],
+    accept: {
+      door: 'Mini Tür… es gaht nöd uf!',
+      online: 'Chasch das verchaufe? Aber d Rechnig mues ufgah!',
+      pizza: 'E Pizza bitte. Und – wo ist Simon?',
+      car: 'Mis Auto spinnt. Und de Simon isch au nöd do!',
+    },
+  },
 };
 
 const LUX_COMMENTS = [

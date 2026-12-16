@@ -54,6 +54,15 @@ class BootScene extends Phaser.Scene {
     Object.keys(Art.trash).forEach((k) => tex('trash_' + k, 20, 20, (ctx) => Art.trash[k](ctx)));
     tex('ic_broom', 24, 24, (ctx) => Art.broom(ctx));
     tex('park_sign', 46, 34, (ctx) => Art.parkSign(ctx));
+    tex('ic_edelweiss', 18, 18, (ctx) => {
+      for (let k = 0; k < 8; k++) {
+        ctx.save(); ctx.translate(9, 9); ctx.rotate(k * Math.PI / 4);
+        Art.ell(ctx, 0, -4.8, 1.9, 3.6, '#f5f5f5', '#7c8b7c', 0.5);
+        ctx.restore();
+      }
+      Art.ell(ctx, 9, 9, 2.6, 2.6, '#fdd835', '#9e8a1a', 0.5);
+      [[8, 8], [10, 8.6], [8.8, 10.2]].forEach(([x, y]) => Art.ell(ctx, x, y, 0.5, 0.5, '#c79a00'));
+    });
     tex('ic_swiss', 16, 16, (ctx) => {
       Art.rr(ctx, 1, 1, 14, 14, 2.5, '#d52b1e', OUTLINE, 0.8);
       Art.rr(ctx, 6.6, 3.6, 2.8, 8.8, 0.4, '#ffffff');

@@ -63,7 +63,7 @@ class HelpScene extends Phaser.Scene {
       '• Ofen voll? Fertige Pizzas werden beim Reinschieben getauscht – sonst am Arbeitstisch ablegen.',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
-      '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!) und Bösch.',
+      '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!), Bösch und Barbara.',
       '• Parkplätze am Strassenrand kaufen (1\'000 Fr.) = 150 Fr. Miete pro Tag. Alle paar Tage putzen!',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',

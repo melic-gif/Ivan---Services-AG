@@ -155,9 +155,14 @@ const Art = {
       Art.poly(ctx, [[23.4, 25.6], [18.2, 25.6], [17.2, 41.3], [23.4, 41.3]], s.jacket, OUTLINE, 0.7);
       Art.poly(ctx, [[9, 25.2], [13.8, 25.4], [12.4, 29.4]], Art.shade(s.jacket, 0.22), OUTLINE, 0.4);
       Art.poly(ctx, [[23, 25.2], [18.2, 25.4], [19.6, 29.4]], Art.shade(s.jacket, 0.22), OUTLINE, 0.4);
-      Art.line(ctx, 14.3, 27, 14.8, 40.6, '#bdbdbd', 0.5);
-      Art.line(ctx, 10, 28.5, 10.6, 37.5, 'rgba(255,255,255,0.28)', 0.9);
-      Art.line(ctx, 22, 28.5, 21.4, 37.5, 'rgba(255,255,255,0.18)', 0.9);
+      if (s.blazer) {
+        Art.ell(ctx, 15, 36.5, 0.6, 0.6, '#555555');
+        Art.line(ctx, 10.2, 37.5, 13, 37.3, 'rgba(255,255,255,0.15)', 0.6);
+      } else {
+        Art.line(ctx, 14.3, 27, 14.8, 40.6, '#bdbdbd', 0.5);
+        Art.line(ctx, 10, 28.5, 10.6, 37.5, 'rgba(255,255,255,0.28)', 0.9);
+        Art.line(ctx, 22, 28.5, 21.4, 37.5, 'rgba(255,255,255,0.18)', 0.9);
+      }
     } else if (s.tracksuit && view === 'front') {
       Art.rr(ctx, 12.2, 24.4, 7.6, 2.2, 1, '#ffffff', OUTLINE, 0.5);
       Art.line(ctx, 16, 26.6, 16, 41, '#ffffff', 0.6);
@@ -188,6 +193,10 @@ const Art = {
 
     // Hals
     Art.rr(ctx, 14, 20.5, 4, 5.5, 1.5, s.skin);
+    if (s.collar && view === 'front') {
+      Art.poly(ctx, [[12.6, 24.2], [15.8, 27.8], [14.4, 23]], s.collar, OUTLINE, 0.5);
+      Art.poly(ctx, [[19.4, 24.2], [16.2, 27.8], [17.6, 23]], s.collar, OUTLINE, 0.5);
+    }
     if (s.turtleneck) {
       Art.rr(ctx, 12.4, 22.2, 7.2, 4, 1.8, s.shirt, OUTLINE, 0.6);
       Art.line(ctx, 13.2, 24.2, 18.8, 24.2, 'rgba(255,255,255,0.12)', 0.5);
@@ -429,6 +438,7 @@ const Art = {
     const h = s.hair;
     if (!h) return;
     if (h.style === 'long') Art.rr(ctx, 6.6, 7, 18.8, 21.5, 7.5, h.color, OUTLINE, 0.8);
+    if (h.style === 'longStraight') Art.rr(ctx, 6.2, 6.5, 19.6, 26, 6, h.dark || h.color, OUTLINE, 0.8);
     if (h.style === 'ponytail') Art.ell(ctx, 24.8, 16, 2.8, 7, h.color, OUTLINE, 0.8);
   },
 
@@ -674,6 +684,42 @@ const Art = {
       case 'beret':
         crown(8.6, 11.4);
         break;
+      case 'longStraight': {
+        // Scheitel, dunklere Ansätze, lange glatte Haare, die ums Gesicht fallen
+        const gr = ctx.createLinearGradient(0, 3, 0, 32);
+        gr.addColorStop(0, h.dark || c); gr.addColorStop(0.25, c); gr.addColorStop(1, h.light || c);
+        const shape = () => {
+          ctx.beginPath();
+          ctx.moveTo(15.4, 3.3);
+          ctx.quadraticCurveTo(8.2, 3.2, 7, 9.4);
+          ctx.quadraticCurveTo(6, 16, 6, 22);
+          ctx.quadraticCurveTo(5.4, 28, 3.8, 31.4);
+          ctx.quadraticCurveTo(7, 32.4, 10.2, 31.2);
+          ctx.quadraticCurveTo(9.6, 24, 9.4, 17.6);
+          ctx.quadraticCurveTo(9.2, 11.4, 12.4, 8.4);
+          ctx.quadraticCurveTo(15, 6.8, 17.4, 7.2);
+          ctx.quadraticCurveTo(22.4, 8.6, 22.6, 16);
+          ctx.quadraticCurveTo(22.4, 24, 21.8, 31.2);
+          ctx.quadraticCurveTo(25, 32.4, 28.2, 31.4);
+          ctx.quadraticCurveTo(26.6, 28, 26, 22);
+          ctx.quadraticCurveTo(26, 16, 25, 9.4);
+          ctx.quadraticCurveTo(23.6, 3.2, 15.4, 3.3);
+          ctx.closePath();
+        };
+        shape(); ctx.fillStyle = gr; ctx.fill();
+        shape(); Art.paint(ctx, null, OUTLINE, 0.8);
+        // Strähnen
+        ctx.strokeStyle = 'rgba(110,80,45,0.35)'; ctx.lineWidth = 0.45;
+        [[7.6, 12, 6.8, 30], [8.6, 14, 8.2, 30.6], [24.4, 12, 25.2, 30], [23.4, 14, 23.8, 30.6]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 - 0.4, (y1 + y2) / 2, x2, y2); ctx.stroke();
+        });
+        // Scheitel & Glanz
+        Art.line(ctx, 15.8, 3.6, 15, 7.2, h.dark || Art.shade(c, -0.3), 0.6);
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(9.4, 8); ctx.quadraticCurveTo(11.6, 4.8, 14.4, 4.2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(17.6, 4.3); ctx.quadraticCurveTo(21.4, 4.8, 23.2, 8.6); ctx.stroke();
+        break;
+      }
       case 'swept': {
         const top = () => {
           ctx.moveTo(7.6, 11.2);
@@ -1099,6 +1145,9 @@ CUSTOMER_SPECS.push({ special: 'daniele', skin: '#d9a57c', hair: { style: 'slick
 // Bösch (Stammkunde, nach Foto): dunkle, nach hinten gekämmte Haare, kräftige Brauen, Jacke über weissem Hemd
 CUSTOMER_SPECS.push({ special: 'boesch', skin: '#e9bf9a', hair: { style: 'swept', color: '#3b2a20', light: '#6b4e3a' }, brow: '#2b1d14',
   thickBrows: true, stubble: true, lips: '#a5595b', shirt: '#ffffff', jacket: '#1e2533', pants: '#34495e', shoes: '#4e342e' });
+// Barbara, die legendäre Eidgenossin (Stammkundin, nach Foto): lange blonde Haare, schwarzer Blazer, hellblauer Kragen
+CUSTOMER_SPECS.push({ special: 'barbara', skin: '#f3cdb0', hair: { style: 'longStraight', color: '#c9a675', dark: '#8b6b4a', light: '#e4caa0' },
+  brow: '#8b6b4a', lashes: true, lips: '#b5706b', shirt: '#222222', jacket: '#1b1b1f', blazer: true, collar: '#c9d6ec', pants: '#2b2b30', shoes: '#1d1d1d' });
 const AXEL_INDEX = CUSTOMER_SPECS.findIndex((x) => x.special === 'axel');
 
 // ------------------------------------------------------------
