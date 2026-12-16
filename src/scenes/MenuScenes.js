@@ -63,7 +63,7 @@ class HelpScene extends Phaser.Scene {
       '• Ofen voll? Fertige Pizzas werden beim Reinschieben getauscht – sonst am Arbeitstisch ablegen.',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
-      '• Stammkunde Axel der Franzose (★) kommt zweimal am Tag und gibt extra Trinkgeld.',
+      '• Stammkunden (★): Axel der Franzose (Trinkgeld) und Daniele der Immobilienhai (zahlt doppelt, wenig Geduld).',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
       'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',

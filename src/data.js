@@ -128,6 +128,41 @@ const AXEL_HAPPY = ['Merci Ivan, à demain!', 'Formidable, mon ami!', 'Tu es le 
 const AXEL_ANGRY = ['Oh là là, Ivan… trop lent!', 'Ivan, mon ami… vraiment?'];
 const AXEL_LUX = ['Très chic, Ivan!', 'Ooh, la montre! Magnifique!', 'Ivan, tu es une star!'];
 
+// ------------------------------------------------------------
+//  Stammkunden – kommen jeden Tag zu festen Zeiten vorbei.
+//  Neue Freunde hier eintragen (+ Aussehen in art.js mit special: '<key>').
+// ------------------------------------------------------------
+const REGULARS = {
+  axel: {
+    name: 'Axel', color: '#0055a4',
+    visits: [[18, 60], [120, 190]],          // Zeitfenster (Sekunden seit Ladenöffnung)
+    patience: 1.3,                           // geduldiger als andere
+    pay: 1.5, payText: 'Trinkgeld von Axel!',
+    jobs: { pizza: 0.5 },                    // Rest: zufällig
+    toast: 'Axel der Franzose ist da! Er gibt gutes Trinkgeld.',
+    hello: AXEL_HELLO, happy: AXEL_HAPPY, angry: AXEL_ANGRY, lux: AXEL_LUX,
+    accept: { pizza: "Une pizza pour Axel, s'il te plaît!" },
+  },
+  daniele: {
+    name: 'Daniele', color: '#1f2a44', icon: 'ic_shark',
+    visits: [[70, 160]],
+    patience: 0.85,                          // Zeit ist Geld!
+    pay: 2, payText: 'Daniele zahlt doppelt!',
+    jobs: { door: 0.7, car: 0.3 },
+    toast: 'Daniele der Immobilienhai ist da – er zahlt doppelt, aber Zeit ist Geld!',
+    hello: ['Ciao Ivan! Ich hab ein Angebot für dich!', 'Lage, Lage, Lage, Ivan!', 'Ivan, mein Freund – Zeit ist Geld!'],
+    happy: ['Perfetto, Ivan!', 'Gutes Geschäft!', 'Ciao bello, bis morgen!'],
+    angry: ['Zeit ist Geld, Ivan!', 'Mamma mia, so langsam!'],
+    lux: ['Schöne Uhr – fast so schön wie meine!', 'Mit dem Look verkaufst du jede Villa!', 'Ivan, willst du eine Villa kaufen?'],
+    accept: {
+      door: 'Meine Mietwohnung braucht eine neue Tür – subito!',
+      car: 'Mein Wagen muss laufen, ich hab gleich eine Besichtigung!',
+      pizza: 'Eine Pizza zum Mitnehmen – schnell, bitte!',
+      online: 'Verkauf das für mich – aber zum besten Preis!',
+    },
+  },
+};
+
 const LUX_COMMENTS = [
   'Schöne Uhr, Ivan!',
   'Wow, ist das dein Auto da draussen?',

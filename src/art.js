@@ -188,6 +188,14 @@ const Art = {
 
     // Hals
     Art.rr(ctx, 14, 20.5, 4, 5.5, 1.5, s.skin);
+    if (s.turtleneck) {
+      Art.rr(ctx, 12.4, 22.2, 7.2, 4, 1.8, s.shirt, OUTLINE, 0.6);
+      Art.line(ctx, 13.2, 24.2, 18.8, 24.2, 'rgba(255,255,255,0.12)', 0.5);
+    }
+    if (s.handsInPockets && view === 'front') {
+      Art.line(ctx, 10.6, 39.8, 12, 42.6, Art.shade(s.pants, -0.3), 0.6);
+      Art.line(ctx, 21.4, 39.8, 20, 42.6, Art.shade(s.pants, -0.3), 0.6);
+    }
 
     // Kopf
     if (view === 'front') Art.drawHeadFront(ctx, s, mood);
@@ -214,6 +222,13 @@ const Art = {
       if (s.sleeve === 'short') {
         Art.rr(ctx, x, y, 4.6, 6.2, 2.2, sleeve, OUTLINE, 0.8);
         Art.rr(ctx, x + 0.4, y + 5.6, 3.8, 6.4, 1.8, s.skin, OUTLINE, 0.7);
+      } else if (s.handsInPockets) {
+        // Arme leicht nach innen, Hände stecken in den Taschen
+        ctx.save(); ctx.translate(x + 2.3, y); ctx.rotate(side === 'L' ? -0.12 : 0.12);
+        Art.rr(ctx, -2.3, 0, 4.6, 11.6, 2.2, sleeve, OUTLINE, 0.8);
+        Art.rr(ctx, -2.1, 9.4, 4.2, 1.6, 0.8, Art.shade(sleeve, -0.2));
+        ctx.restore();
+        return;
       } else {
         Art.rr(ctx, x, y, 4.6, 11, 2.2, sleeve, OUTLINE, 0.8);
         if (s.armStripe) {
@@ -458,6 +473,28 @@ const Art = {
 
     // Nase
     Art.ell(ctx, 16, 14.3, 1.3, 1, skinDark);
+    // Kinnbart mit Schnurrbart (grau meliert) und Stoppeln
+    if (s.goatee) {
+      ctx.fillStyle = 'rgba(90,90,90,0.18)';
+      for (let i = 0; i < 22; i++) {
+        const a = Math.PI * (0.08 + 0.84 * ((i * 37) % 22) / 22);
+        const r = 6.4 + ((i * 13) % 5) * 0.4;
+        ctx.fillRect(16 + Math.cos(a) * r - 0.25, 14.6 + Math.sin(a) * r * 0.85 - 0.25, 0.5, 0.5);
+      }
+      ctx.beginPath();
+      ctx.moveTo(12.4, 16.8);
+      ctx.quadraticCurveTo(16, 14.9, 19.6, 16.8);
+      ctx.quadraticCurveTo(19.9, 18.4, 18.8, 19.4);
+      ctx.quadraticCurveTo(19.6, 22.4, 16, 22.8);
+      ctx.quadraticCurveTo(12.4, 22.4, 13.2, 19.4);
+      ctx.quadraticCurveTo(12.1, 18.4, 12.4, 16.8);
+      ctx.closePath();
+      Art.paint(ctx, s.goatee, OUTLINE, 0.6);
+      ctx.fillStyle = 'rgba(60,60,60,0.35)';
+      [[14, 18], [17.6, 18.2], [15, 21], [17, 21.3], [16, 19.6]].forEach(([x, y]) => ctx.fillRect(x, y, 0.6, 0.6));
+      // Mundfeld (Haut) im Bart
+      Art.ell(ctx, 16, 18.4, 2.3, 1, s.skin);
+    }
     // gezwirbelter Schnurrbart
     if (s.mustache) {
       ctx.strokeStyle = s.mustache; ctx.lineWidth = 1.2;
@@ -519,7 +556,7 @@ const Art = {
       ctx.closePath();
       Art.paint(ctx, '#ffffff', '#5a2e1f', 0.6);
     } else {
-      ctx.beginPath(); ctx.arc(16, s.mustache ? 16.6 : 15.9, s.mustache ? 1.8 : 2.3, Math.PI * 0.2, Math.PI * 0.8);
+      ctx.beginPath(); ctx.arc(16, s.goatee ? 17.2 : s.mustache ? 16.6 : 15.9, s.goatee ? 1.9 : s.mustache ? 1.8 : 2.3, Math.PI * 0.2, Math.PI * 0.8);
       ctx.strokeStyle = s.lips || '#7a3b2e'; ctx.lineWidth = s.lips ? 1.1 : 0.85; ctx.stroke();
     }
 
@@ -530,7 +567,16 @@ const Art = {
     }
 
     // Brille
-    if (s.glasses) {
+    if (s.glasses === 'horn') {
+      ctx.fillStyle = 'rgba(140,170,255,0.18)';
+      Art.rr(ctx, 10.1, 9.9, 5.4, 4.6, 1.8, 'rgba(140,170,255,0.18)', '#4e2c14', 1.1);
+      Art.rr(ctx, 16.5, 9.9, 5.4, 4.6, 1.8, 'rgba(140,170,255,0.18)', '#4e2c14', 1.1);
+      Art.line(ctx, 15.5, 11.4, 16.5, 11.4, '#4e2c14', 0.9);
+      Art.line(ctx, 10.1, 11, 8.2, 11.6, '#4e2c14', 0.8);
+      Art.line(ctx, 21.9, 11, 23.8, 11.6, '#4e2c14', 0.8);
+      ctx.fillStyle = 'rgba(160,100,50,0.5)';
+      [[11, 10.4], [13.6, 14], [20.6, 10.6], [17.4, 13.9]].forEach(([x, y]) => ctx.fillRect(x, y, 0.8, 0.5));
+    } else if (s.glasses) {
       ctx.strokeStyle = '#263238'; ctx.lineWidth = 0.7;
       ctx.beginPath(); ctx.arc(12.8, 12, 2.4, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(19.2, 12, 2.4, 0, Math.PI * 2); ctx.stroke();
@@ -622,6 +668,22 @@ const Art = {
       case 'beret':
         crown(8.6, 11.4);
         break;
+      case 'slick': {
+        crown(6.6, 10.4);
+        // Locken oben/hinten
+        for (let i = 0; i < 7; i++) {
+          const a = Math.PI * (1.08 + i * 0.14);
+          Art.ell(ctx, 16 + Math.cos(a) * 7.4, 8.6 + Math.sin(a) * 5.2, 1.7, 1.5, i % 2 ? (h.light || c) : c, OUTLINE, 0.45);
+        }
+        ctx.strokeStyle = h.light || Art.shade(c, 0.35); ctx.lineWidth = 0.55;
+        [[10, 6.8, 13, 4.2], [13.6, 6.2, 16.6, 3.8], [17.6, 6.2, 20.4, 4.4], [20.6, 7, 22.6, 5.6]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + 0.6, (y1 + y2) / 2 - 0.8, x2, y2); ctx.stroke();
+        });
+        // graue Schläfen
+        Art.ell(ctx, 8.3, 10, 1.1, 2.2, h.light || '#bdbdbd');
+        Art.ell(ctx, 23.7, 10, 1.1, 2.2, h.light || '#bdbdbd');
+        break;
+      }
       case 'quiff': {
         // kurze, dunklere Seiten
         ctx.fillStyle = h.dark || Art.shade(c, -0.25);
@@ -972,6 +1034,9 @@ const CUSTOMER_SPECS = [
   { special: 'axel', french: true, skin: '#f2c4a0', hair: { style: 'quiff', color: '#c39a62', dark: '#8a6a45', light: '#e6c48e' }, brow: '#8a6a45', grin: true,
     shirt: '#ffffff', breton: true, pants: '#2b3a55', shoes: '#6d4c41', baguette: true, flag: true },
 ];
+// Daniele der Immobilienhai (Stammkunde, nach Foto): graue Locken, Hornbrille, Kinnbart, Rollkragen
+CUSTOMER_SPECS.push({ special: 'daniele', skin: '#d9a57c', hair: { style: 'slick', color: '#4a4a4a', light: '#a8a8a8' }, brow: '#3a3a3a',
+  glasses: 'horn', goatee: '#a9a6a2', shirt: '#1f2a44', turtleneck: true, handsInPockets: true, pants: '#c8ad8a', shoes: '#f5f5f5' });
 const AXEL_INDEX = CUSTOMER_SPECS.findIndex((x) => x.special === 'axel');
 
 // ------------------------------------------------------------

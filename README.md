@@ -39,9 +39,13 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   Arbeitstisch ablegen (Knopf zeigt dann «Ablegen») und später dort wieder aufnehmen.
 - Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
   Bonjour!
-- **Axel der Franzose** ist Stammkunde: Er kommt jeden Tag zweimal vorbei (mit ★ und
-  Namensschild), begrüsst Ivan auf Französisch, hat etwas mehr Geduld und gibt
-  50 % Trinkgeld obendrauf.
+- **Stammkunden** (mit ★ und Namensschild):
+  - **Axel der Franzose** kommt zweimal am Tag, begrüsst Ivan auf Französisch,
+    hat mehr Geduld und gibt 50 % Trinkgeld obendrauf.
+  - **Daniele der Immobilienhai** kommt einmal am Tag, bringt meist Tür-Aufträge für seine
+    Mietwohnungen (oder sein Auto), zahlt **doppelt** – aber Zeit ist Geld: wenig Geduld!
+  - Neue Stammkunden: in `src/data.js` bei `REGULARS` eintragen und das Aussehen in
+    `src/art.js` bei `CUSTOMER_SPECS` mit `special: '<name>'` hinzufügen.
 - Die Zeit läuft immer weiter – auch während der Minispiele.
 - Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung.
 - **Luxus-Boutique** (schwarz-gold, gegenüber): 6 Uhren von der Plastikuhr (200 Fr.) bis zum
