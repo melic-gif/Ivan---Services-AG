@@ -122,6 +122,11 @@ const CARS = [
 const FRENCH_HELLO = ['Bonjour Ivan!', 'Bonjour, ça va?', 'Salut Ivan!'];
 const FRENCH_HAPPY = ['Merci beaucoup!', 'Formidable!', 'Magnifique, Ivan!', 'Au revoir!', 'Oh là là, super!'];
 const FRENCH_ANGRY = ['Sacrebleu!', 'Oh là là… trop lent!', 'Mon Dieu!'];
+// Axel der Franzose (Stammkunde)
+const AXEL_HELLO = ['Bonjour Ivan, mon ami!', 'Salut Ivan! C\'est moi, Axel!', 'Ivan! Ça va, mon ami?'];
+const AXEL_HAPPY = ['Merci Ivan, à demain!', 'Formidable, mon ami!', 'Tu es le meilleur, Ivan!'];
+const AXEL_ANGRY = ['Oh là là, Ivan… trop lent!', 'Ivan, mon ami… vraiment?'];
+const AXEL_LUX = ['Très chic, Ivan!', 'Ooh, la montre! Magnifique!', 'Ivan, tu es une star!'];
 
 const LUX_COMMENTS = [
   'Schöne Uhr, Ivan!',

@@ -63,11 +63,12 @@ class HelpScene extends Phaser.Scene {
       '• Ofen voll? Fertige Pizzas werden beim Reinschieben getauscht – sonst am Arbeitstisch ablegen.',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
+      '• Stammkunde Axel der Franzose (★) kommt zweimal am Tag und gibt extra Trinkgeld.',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
       'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',
     ];
-    UI.text(this, 118, 90, lines.join('\n'), 15, '#1d1d1d', { wordWrap: { width: 724 }, lineSpacing: 4 });
+    UI.text(this, 118, 88, lines.join('\n'), 14.5, '#1d1d1d', { wordWrap: { width: 724 }, lineSpacing: 3 });
     UI.button(this, 480, 476, 200, 48, 'Alles klar!', () => {
       this.scene.stop();
       if (this.back) this.scene.resume(this.back);

@@ -128,6 +128,8 @@ class GameScene extends Phaser.Scene {
     this.messages = [];
     this.stats = { earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 } };
     this.spawnIn = 2;
+    // Stammkunde Axel kommt zweimal am Tag vorbei
+    this.axelTimes = [rand(18, 60), rand(120, 190)];
     this.trafficIn = 2;
     this.nextId = 1;
     this.path = [];
@@ -573,16 +575,20 @@ class GameScene extends Phaser.Scene {
     return 'pizza';
   }
 
-  spawnCustomer() {
-    const type = this.pickJobType();
+  spawnCustomer(opts = {}) {
+    const axel = !!opts.axel;
+    const type = axel && Math.random() < 0.5 ? 'pizza' : this.pickJobType();
     // ab und zu ein Franzose; möglichst ein Gesicht, das gerade nicht schon da ist
-    const wantFrench = Math.random() < CFG.frenchChance;
-    const used = new Set(this.people.map((o) => o.look));
-    const cand = CUSTOMER_SPECS.map((_, i) => i).filter((i) => !!CUSTOMER_SPECS[i].french === wantFrench);
-    const freeLooks = cand.filter((i) => !used.has(i));
-    const look = pick(freeLooks.length ? freeLooks : cand);
-    const order = { id: this.nextId++, type, state: 'queue', working: false, look, mood: 'happy', walkT: rand(0, 1), french: !!CUSTOMER_SPECS[look].french };
-    order.patienceMax = CFG.queuePatience * this.pmult;
+    let look = AXEL_INDEX;
+    if (!axel) {
+      const wantFrench = Math.random() < CFG.frenchChance;
+      const used = new Set(this.people.map((o) => o.look));
+      const cand = CUSTOMER_SPECS.map((_, i) => i).filter((i) => !CUSTOMER_SPECS[i].special && !!CUSTOMER_SPECS[i].french === wantFrench);
+      const freeLooks = cand.filter((i) => !used.has(i));
+      look = pick(freeLooks.length ? freeLooks : cand);
+    }
+    const order = { id: this.nextId++, type, state: 'queue', working: false, look, mood: 'happy', walkT: rand(0, 1), french: !!CUSTOMER_SPECS[look].french, axel };
+    order.patienceMax = this.patienceFor(order, CFG.queuePatience);
     order.patience = order.patienceMax;
     if (type === 'pizza') order.toppings = shuffle(TOPPINGS).slice(0, randInt(1, 3));
     if (type === 'car') { order.problem = pick(CAR_PROBLEMS); order.carIdx = randInt(0, CUSTOMER_CAR_COLORS.length - 1); }
@@ -597,6 +603,10 @@ class GameScene extends Phaser.Scene {
     else icon = UI.img(this, 0, -86, type === 'pizza' ? 'ic_pizza' : 'ic_door', 0.75);
     const anger = UI.img(this, 12, -50, 'ic_anger', 0.8).setVisible(false);
     c.add([body, bubble, icon, anger]);
+    if (axel) {
+      c.add(UI.text(this, 0, -104, '★ Axel', 11, '#ffffff', { fontStyle: 'bold', stroke: '#0055a4', strokeThickness: 4 }).setOrigin(0.5, 1));
+      c.setData('speechY', -130);
+    }
     const bar = UI.bar(this, -14, -70, 28, 5, c);
     c.setSize(44, 114);
     c.setInteractive({ useHandCursor: true });
@@ -612,7 +622,10 @@ class GameScene extends Phaser.Scene {
     this.people.push(order);
     this.queue.push(order);
     this.layoutQueue();
-    if (order.french && Math.random() < 0.6) this.time.delayedCall(1500, () => { if (c.active && !order.leaving) this.speech(c, pick(FRENCH_HELLO), '#0055a4'); });
+    if (axel) {
+      this.time.delayedCall(1200, () => { if (c.active && !order.leaving) this.speech(c, pick(AXEL_HELLO), '#0055a4'); });
+      this.toast('Axel der Franzose ist da! Er gibt gutes Trinkgeld.');
+    } else if (order.french && Math.random() < 0.6) this.time.delayedCall(1500, () => { if (c.active && !order.leaving) this.speech(c, pick(FRENCH_HELLO), '#0055a4'); });
   }
 
   layoutQueue() {
@@ -621,7 +634,7 @@ class GameScene extends Phaser.Scene {
   }
 
   speech(container, text, color = '#1d1d1d') {
-    const t = UI.text(this, 0, -112, text, 11, color, {
+    const t = UI.text(this, 0, container.getData('speechY') || -112, text, 11, color, {
       fontStyle: 'bold', backgroundColor: '#ffffff', padding: { x: 5, y: 3 },
     }).setOrigin(0.5);
     container.add(t);
@@ -629,7 +642,8 @@ class GameScene extends Phaser.Scene {
   }
 
   customerLeave(o, happy, say) {
-    if (o.french && say) say = pick(happy ? FRENCH_HAPPY : FRENCH_ANGRY);
+    if (o.axel && say) say = pick(happy ? AXEL_HAPPY : AXEL_ANGRY);
+    else if (o.french && say) say = pick(happy ? FRENCH_HAPPY : FRENCH_ANGRY);
     o.leaving = true;
     o.tx = -50;
     o.ty = L.leaveY;
@@ -676,6 +690,10 @@ class GameScene extends Phaser.Scene {
   }
 
   luxuryComment(o) {
+    if (o.axel && (this.sv.watch || this.sv.outfit !== 'weste' || this.sv.cars.length) && Math.random() < 0.6) {
+      this.speech(o.cust, pick(AXEL_LUX), '#0055a4');
+      return;
+    }
     const pool = [];
     if (this.sv.watch) pool.push('Schöne Uhr, Ivan!', 'Mit der Uhr bist du nie zu spät!');
     if (['diamant', 'platin'].includes(this.sv.watch)) pool.push('Sind das echte Diamanten?!');
@@ -721,17 +739,18 @@ class GameScene extends Phaser.Scene {
       o.tx = L.benchX[slot];
       o.ty = L.queueY;
       o.state = 'needPrep';
-      o.patienceMax = CFG.pizzaPatience * this.pmult;
+      o.patienceMax = this.patienceFor(o, CFG.pizzaPatience);
       o.patience = o.patienceMax;
       this.toast('Pizza mit ' + o.toppings.map((t) => t.name).join(', ') + ' – ab zum Arbeitstisch!');
-      if (o.french) this.speech(o.cust, "Une pizza, s'il vous plaît!", '#0055a4');
+      if (o.axel) this.speech(o.cust, "Une pizza pour Axel, s'il te plaît!", '#0055a4');
+      else if (o.french) this.speech(o.cust, "Une pizza, s'il vous plaît!", '#0055a4');
     } else if (o.type === 'car') {
       const b = this.bays.indexOf(null);
       if (b < 0) return this.toast('Die Werkstatt ist voll!');
       this.bays[b] = o;
       o.bay = b;
       o.state = 'carArriving';
-      o.patienceMax = CFG.carPatience * this.pmult;
+      o.patienceMax = this.patienceFor(o, CFG.carPatience);
       o.patience = o.patienceMax;
       this.spawnCar(o, b);
       this.customerLeave(o, true, 'Bis später, Ivan!');
@@ -743,7 +762,7 @@ class GameScene extends Phaser.Scene {
       h.job = o;
       o.house = h;
       o.state = 'waitInstall';
-      o.patienceMax = CFG.doorPatience * this.pmult;
+      o.patienceMax = this.patienceFor(o, CFG.doorPatience);
       o.patience = o.patienceMax;
       this.showHouseMarker(h);
       this.customerLeave(o, true, 'Danke, Ivan!');
@@ -768,7 +787,14 @@ class GameScene extends Phaser.Scene {
     Save.save();
   }
 
+  // Axel ist dein Freund: er wartet länger
+  patienceFor(o, base) { return base * this.pmult * (o.axel ? 1.3 : 1); }
+
   completeOrder(o, amount, x, y) {
+    if (o.axel) {
+      amount = Math.round(amount * 1.5);
+      UI.floatText(this, x, y - 22, 'Trinkgeld von Axel!', '#9fd3ff', 13);
+    }
     o.state = 'done';
     this.earn(amount);
     this.stats.happy++;
@@ -1218,6 +1244,11 @@ class GameScene extends Phaser.Scene {
         const interval = Math.max(CFG.spawnMin, CFG.spawnStart - (this.day - 1) * CFG.spawnFasterPerDay);
         this.spawnIn = interval * rand(0.75, 1.25);
         if (this.queue.length < L.queueX.length) this.spawnCustomer();
+      }
+      if (this.axelTimes.length && this.elapsed >= this.axelTimes[0] && this.queue.length < L.queueX.length
+        && !this.people.some((o) => o.axel && !o.leaving)) {
+        this.axelTimes.shift();
+        this.spawnCustomer({ axel: true });
       }
     }
 

@@ -39,6 +39,9 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   Arbeitstisch ablegen (Knopf zeigt dann «Ablegen») und später dort wieder aufnehmen.
 - Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
   Bonjour!
+- **Axel der Franzose** ist Stammkunde: Er kommt jeden Tag zweimal vorbei (mit ★ und
+  Namensschild), begrüsst Ivan auf Französisch, hat etwas mehr Geduld und gibt
+  50 % Trinkgeld obendrauf.
 - Die Zeit läuft immer weiter – auch während der Minispiele.
 - Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung.
 - **Luxus-Boutique** (schwarz-gold, gegenüber): 6 Uhren von der Plastikuhr (200 Fr.) bis zum

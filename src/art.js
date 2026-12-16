@@ -622,6 +622,43 @@ const Art = {
       case 'beret':
         crown(8.6, 11.4);
         break;
+      case 'quiff': {
+        // kurze, dunklere Seiten
+        ctx.fillStyle = h.dark || Art.shade(c, -0.25);
+        ctx.beginPath(); ctx.ellipse(8.2, 10.4, 1.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(23.8, 10.4, 1.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+        // lockere Tolle, nach oben und zur Seite, windzerzaust
+        const top = () => {
+          ctx.moveTo(7.9, 10.6);
+          ctx.quadraticCurveTo(6.9, 6.2, 9.4, 3.4);
+          ctx.quadraticCurveTo(10.6, 1.6, 12.4, 2.2);
+          ctx.quadraticCurveTo(13.4, 0.6, 15.6, 1.3);
+          ctx.quadraticCurveTo(17, -0.1, 18.6, 1.1);
+          ctx.quadraticCurveTo(20.6, 0.1, 21.6, 1.9);
+          ctx.quadraticCurveTo(24.6, 2.4, 24.6, 5.6);
+          ctx.quadraticCurveTo(25.4, 7.8, 24.2, 10.6);
+        };
+        ctx.beginPath();
+        top();
+        ctx.quadraticCurveTo(23.2, 7.2, 20.4, 6.6);
+        ctx.quadraticCurveTo(17, 5.2, 13.2, 6.4);
+        ctx.quadraticCurveTo(10, 7.4, 7.9, 10.6);
+        ctx.closePath();
+        const gr = ctx.createLinearGradient(0, 0.5, 0, 9);
+        gr.addColorStop(0, h.light || Art.shade(c, 0.3)); gr.addColorStop(0.6, c); gr.addColorStop(1, h.dark || c);
+        ctx.fillStyle = gr; ctx.fill();
+        ctx.beginPath(); top(); Art.paint(ctx, null, OUTLINE, 0.8);
+        // Strähnen in Kämmrichtung
+        ctx.strokeStyle = h.dark || Art.shade(c, -0.25); ctx.lineWidth = 0.5;
+        [[10, 6.6, 12, 3.6, 15.2, 2.2], [12.8, 5.9, 15.4, 3.6, 18.4, 2], [16, 5.6, 18.6, 3.8, 21.4, 2.8], [19.4, 6, 22, 4.6, 23.8, 5.6]].forEach(([x1, y1, cx, cy, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+        });
+        // einzelne abstehende Haare
+        ctx.strokeStyle = c; ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.moveTo(20.2, 1.2); ctx.quadraticCurveTo(21.6, 0.2, 22.8, 0.6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(17.4, 0.8); ctx.quadraticCurveTo(18.2, 0.1, 19.2, 0.2); ctx.stroke();
+        break;
+      }
       case 'cap':
         ctx.beginPath();
         ctx.moveTo(7.3, 10.2);
@@ -931,7 +968,11 @@ const CUSTOMER_SPECS = [
   { french: true, skin: '#f3cfb0', hair: { style: 'beret', color: '#2b1d14' }, beret: '#1d1d2b', mustache: '#2b1d14', shirt: '#ffffff', tricolore: true, pants: '#2b2d42', baguette: true, flag: true },
   { french: true, skin: '#f8dcc4', hair: { style: 'long', color: '#6d3b1f' }, beret: '#c62828', shirt: '#ffffff', tricolore: true, skirt: true, pants: '#ef4135', lashes: true, lips: '#c62828', baguette: true, flag: true },
   { french: true, skin: '#eec39a', hair: { style: 'beret', color: '#3e2723' }, beret: '#1d1d2b', mustache: '#3e2723', shirt: '#ffffff', breton: true, scarf: '#ef4135', pants: '#1d3557', baguette: true, flag: true },
+  // Axel der Franzose (Stammkunde, nach Foto): blonde Tolle, breites Lachen, Ringelshirt
+  { special: 'axel', french: true, skin: '#f2c4a0', hair: { style: 'quiff', color: '#c39a62', dark: '#8a6a45', light: '#e6c48e' }, brow: '#8a6a45', grin: true,
+    shirt: '#ffffff', breton: true, pants: '#2b3a55', shoes: '#6d4c41', baguette: true, flag: true },
 ];
+const AXEL_INDEX = CUSTOMER_SPECS.findIndex((x) => x.special === 'axel');
 
 // ------------------------------------------------------------
 //  Ivans Kleider – Ivan bleibt Ivan (Kopf, Bart), nur die Kleider wechseln
