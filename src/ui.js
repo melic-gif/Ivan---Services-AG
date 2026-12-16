@@ -84,7 +84,8 @@ const UI = {
     g.fillRoundedRect(x + 3, y + 7, w, h, 18);
     g.fillStyle(color, alpha);
     g.fillRoundedRect(x, y, w, h, 18);
-    g.fillStyle(0xffffff, 0.35);
+    const c = Phaser.Display.Color.IntegerToColor(color);
+    g.fillStyle(0xffffff, (c.red + c.green + c.blue) / 3 > 128 ? 0.35 : 0.06);
     g.fillRoundedRect(x + 6, y + 5, w - 12, 8, 4);
     g.lineStyle(3, border, 0.9);
     g.strokeRoundedRect(x, y, w, h, 18);
@@ -107,6 +108,34 @@ const UI = {
       setVisible(v) { bg.setVisible(v); fill.setVisible(v); },
       destroy() { bg.destroy(); fill.destroy(); },
     };
+  },
+
+  // Bild höchstens so breit/hoch machen (behält Seitenverhältnis)
+  fit(img, max) {
+    const big = Math.max(img.displayWidth, img.displayHeight);
+    if (big > max) img.setScale(img.scaleX * max / big);
+    return img;
+  },
+
+  // Dunkle Ecken (für Menüs)
+  vignette(scene) {
+    const g = scene.add.graphics();
+    for (let i = 0; i < 14; i++) {
+      g.lineStyle(14, 0x000000, 0.05);
+      g.strokeRect(i * 7, i * 7, GAME_W - i * 14, GAME_H - i * 14);
+    }
+    return g;
+  },
+
+  // Text in einer abgerundeten Pille
+  pill(scene, x, y, str, size, color, bg, border) {
+    const t = UI.text(scene, 0, 0, str, size, color, { fontStyle: '700' }).setOrigin(0.5);
+    const w = t.width + 28, h = t.height + 10;
+    const g = scene.add.graphics();
+    g.fillStyle(0x000000, 0.28).fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, h / 2);
+    g.fillStyle(bg, 0.94).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    if (border !== undefined) g.lineStyle(2, border, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    return scene.add.container(x, y, [g, t]);
   },
 
   // Status-Punkt einer Tagesaufgabe: Ring mit Fortschritt, grün mit Haken, rot mit X

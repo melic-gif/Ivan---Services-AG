@@ -133,6 +133,7 @@ class GameScene extends Phaser.Scene {
     this.unlisted = [];
     this.listings = [];
     this.messages = [];
+    this.labels = [];           // Sprechblasen & Namensschilder (werden so verteilt, dass nichts überlappt)
     this.stats = {
       earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 },
       perfect: 0, streak: 0, bestStreak: 0, regServed: 0, frenchServed: 0, cleaned: 0, taskBonus: 0, tasksDone: 0,
@@ -362,9 +363,14 @@ class GameScene extends Phaser.Scene {
   createHUD() {
     const D = 10000;
     const g = this.add.graphics().setDepth(D);
-    g.fillStyle(0x1f2430, 1); g.fillRect(0, 0, GAME_W, 46);
+    g.fillGradientStyle(0x2d3447, 0x2d3447, 0x171b25, 0x171b25, 1); g.fillRect(0, 0, GAME_W, 46);
     g.fillStyle(0xe0b23a, 1); g.fillRect(0, 45, GAME_W, 2);
-    const chip = (x, w) => { g.fillStyle(0x2c3240, 1); g.fillRoundedRect(x, 6, w, 34, 10); };
+    g.fillStyle(0x000000, 0.25); g.fillRect(0, 47, GAME_W, 3);
+    const chip = (x, w) => {
+      g.fillStyle(0x1b202b, 1); g.fillRoundedRect(x, 7, w, 34, 10);
+      g.fillStyle(0x2a3040, 1); g.fillRoundedRect(x, 6, w, 33, 10);
+      g.lineStyle(1, 0x41495e, 1); g.strokeRoundedRect(x, 6, w, 33, 10);
+    };
     chip(52, 64); chip(124, 120); chip(252, 182); chip(442, 108); chip(558, 110); chip(676, 44);
 
     // Ivans Gesicht
@@ -422,9 +428,10 @@ class GameScene extends Phaser.Scene {
 
     this.pauseBtn = UI.button(this, 922, 23, 52, 32, 'II', () => this.openPause(), { color: 0x90a4ae, size: 15 }).setDepth(D + 1);
 
-    this.toastText = UI.text(this, GAME_W / 2, 56, '', 15, '#ffffff', {
-      fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 12, y: 6 }, align: 'center',
-    }).setOrigin(0.5, 0).setDepth(9500).setAlpha(0);
+    // Meldung oben in der Mitte (abgerundete Pille)
+    this.toastBg = this.add.graphics();
+    this.toastText = UI.text(this, 0, 0, '', 14, '#ffffff', { fontStyle: '700', align: 'center', wordWrap: { width: 620 } }).setOrigin(0.5);
+    this.toastBox = this.add.container(GAME_W / 2, 72, [this.toastBg, this.toastText]).setDepth(9500).setAlpha(0);
   }
 
   refreshHudWatch() {
@@ -433,9 +440,19 @@ class GameScene extends Phaser.Scene {
   }
 
   toast(msg) {
-    this.toastText.setText(msg).setAlpha(1);
+    this.toastText.setText(msg);
+    const w = Math.ceil(this.toastText.width) + 32, h = Math.ceil(this.toastText.height) + 14;
+    const g = this.toastBg;
+    g.clear();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(-w / 2 + 2, -h / 2 + 3, w, h, h / 2);
+    g.fillStyle(0x1f2430, 0.94).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    g.lineStyle(2, 0xe0b23a, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    this.toastBox.setY(52 + h / 2 + 6);
     if (this.toastTween) this.toastTween.stop();
-    this.toastTween = this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2300, duration: 500 });
+    if (this.toastIn) this.toastIn.stop();
+    this.toastBox.setAlpha(1).setScale(0.92);
+    this.toastIn = this.tweens.add({ targets: this.toastBox, scale: 1, duration: 140, ease: 'Back.easeOut' });
+    this.toastTween = this.tweens.add({ targets: this.toastBox, alpha: 0, delay: 2400 + msg.length * 12, duration: 450 });
   }
 
   // ============================================================
@@ -696,12 +713,7 @@ class GameScene extends Phaser.Scene {
     else icon = UI.img(this, 0, -86, type === 'pizza' ? 'ic_pizza' : 'ic_door', 0.75);
     const anger = UI.img(this, 12, -50, 'ic_anger', 0.8).setVisible(false);
     c.add([body, bubble, icon, anger]);
-    if (reg) {
-      const tag = UI.text(this, reg.icon ? 6 : 0, -104, '★ ' + reg.name, 11, '#ffffff', { fontStyle: 'bold', stroke: reg.color, strokeThickness: 4 }).setOrigin(0.5, 1);
-      c.add(tag);
-      if (reg.icon) c.add(UI.img(this, 6 - tag.width / 2 - 9, -111, reg.icon, 0.9));
-      c.setData('speechY', -130);
-    }
+    if (reg) this.addNameTag(c, reg);
     const bar = UI.bar(this, -14, -70, 28, 5, c);
     c.setSize(44, 114);
     c.setInteractive({ useHandCursor: true });
@@ -728,12 +740,67 @@ class GameScene extends Phaser.Scene {
     this.queue.forEach((o, i) => { o.tx = i < n ? L.queueX[i] : L.queueX[n - 1] - (i - n + 1) * 40; o.ty = L.queueY; });
   }
 
-  speech(container, text, color = '#1d1d1d') {
-    const t = UI.text(this, 0, container.getData('speechY') || -112, text, 11, color, {
-      fontStyle: 'bold', backgroundColor: '#ffffff', padding: { x: 5, y: 3 },
-    }).setOrigin(0.5);
-    container.add(t);
-    this.time.delayedCall(1900, () => { if (t.active) t.destroy(); });
+  // ---------- Sprechblasen & Namensschilder ----------
+  // Sie hängen nicht an der Figur, sondern werden jedes Bild neu verteilt:
+  // überlappen zwei, rutscht die neuere nach oben. Nie über den Bildschirmrand hinaus.
+  speech(owner, text, color = '#1d1d1d') {
+    // pro Person nur eine Sprechblase
+    this.labels.filter((l) => l.owner === owner && l.kind === 'speech').forEach((l) => { l.dead = true; });
+    const t = UI.text(this, 0, 0, text, 11, color, { fontStyle: '700', align: 'center', wordWrap: { width: 150 } }).setOrigin(0.5);
+    const w = Math.ceil(t.width) + 16, hb = Math.ceil(t.height) + 8;
+    const border = Phaser.Display.Color.HexStringToColor(color).color;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.18).fillRoundedRect(-w / 2 + 1, -hb / 2 + 2, w, hb, 8);
+    g.fillStyle(0xffffff, 1).fillRoundedRect(-w / 2, -hb / 2, w, hb, 8);
+    g.lineStyle(1.5, border, 0.9).strokeRoundedRect(-w / 2, -hb / 2, w, hb, 8);
+    g.fillStyle(0xffffff, 1).fillTriangle(-5, hb / 2 - 1, 5, hb / 2 - 1, 0, hb / 2 + 6);
+    g.lineStyle(1.5, border, 0.9).lineBetween(-5, hb / 2, 0, hb / 2 + 6).lineBetween(0, hb / 2 + 6, 5, hb / 2);
+    const obj = this.add.container(0, 0, [g, t]).setDepth(8800).setAlpha(0);
+    const life = clamp(1.8 + text.length * 0.035, 2.2, 3.8);
+    this.labels.push({ kind: 'speech', owner, obj, w, h: hb + 6, oy: hb / 2 + 6, baseY: -100, age: 0, life, shift: null, born: this.elapsed });
+  }
+
+  addNameTag(owner, reg) {
+    const t = UI.text(this, 0, 0, reg.name, 10, '#ffffff', { fontStyle: '700' }).setOrigin(0, 0.5);
+    const iconW = 12;
+    const w = Math.ceil(t.width) + iconW + 14, h = 15;
+    const col = Phaser.Display.Color.HexStringToColor(reg.color).color;
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2 + 1, -h / 2 + 1.5, w, h, 7.5);
+    g.fillStyle(col, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 7.5);
+    g.lineStyle(1.2, 0xffffff, 0.9).strokeRoundedRect(-w / 2, -h / 2, w, h, 7.5);
+    const icon = reg.icon ? UI.img(this, -w / 2 + 5 + iconW / 2, 0, reg.icon, 0.62)
+      : UI.text(this, -w / 2 + 5 + iconW / 2, 0, '★', 10, '#ffd166', { fontStyle: '700' }).setOrigin(0.5);
+    t.setX(-w / 2 + 7 + iconW);
+    const obj = this.add.container(0, 0, [g, icon, t]).setDepth(8700);
+    this.labels.push({ kind: 'tag', owner, obj, w, h, oy: h / 2, baseY: -101, shift: null, born: -1 });
+  }
+
+  updateLabels(dt) {
+    this.labels = this.labels.filter((l) => {
+      if (l.kind === 'speech') l.age += dt;
+      const gone = l.dead || !l.owner.active || (l.kind === 'speech' && l.age >= l.life);
+      if (gone) l.obj.destroy();
+      return !gone;
+    });
+    // Namensschilder zuerst (ruhig), dann Sprechblasen in der Reihenfolge, in der sie kamen
+    const order = this.labels.slice().sort((a, b) => (a.kind === b.kind ? a.born - b.born : a.kind === 'tag' ? -1 : 1));
+    const placed = [];
+    for (const l of order) {
+      const x = clamp(l.owner.x, l.w / 2 + 4, GAME_W - l.w / 2 - 4);
+      const bottom = l.owner.y + l.baseY;
+      let shift = 0;
+      for (let k = 0; k < 8; k++) {
+        const y2 = bottom - shift, y1 = y2 - l.h;
+        const hit = placed.find((p) => x - l.w / 2 - 2 < p.x2 && x + l.w / 2 + 2 > p.x1 && y1 < p.y2 && y2 > p.y1);
+        if (!hit) break;
+        shift = bottom - hit.y1 + 2;
+      }
+      placed.push({ x1: x - l.w / 2, x2: x + l.w / 2, y1: bottom - shift - l.h, y2: bottom - shift });
+      l.shift = l.shift === null ? shift : l.shift + (shift - l.shift) * Math.min(1, dt * 14);
+      l.obj.setPosition(x, Math.max(52 + l.h, bottom - l.shift) - l.oy);
+      if (l.kind === 'speech') l.obj.setAlpha(Math.min(1, l.age / 0.15, (l.life - l.age) / 0.3));
+    }
   }
 
   customerLeave(o, happy, say) {
@@ -1445,7 +1512,12 @@ class GameScene extends Phaser.Scene {
   updateHUD() {
     const minutes = CFG.dayStartMin + Math.min(1, this.elapsed / CFG.daySeconds) * (CFG.dayEndMin - CFG.dayStartMin);
     this.hudClock.setText(fmtClock(minutes));
-    this.hudMoney.setText(fmtMoney(this.sv.money));
+    const mt = fmtMoney(this.sv.money);
+    if (mt !== this.hudMoney.text) {
+      this.hudMoney.setText(mt).setFontSize(16);
+      for (let fs = 15; this.hudMoney.width > 80 && fs >= 11; fs--) this.hudMoney.setFontSize(fs);
+      this.hudMoney.setY(23 - this.hudMoney.height / 2);
+    }
     const nm = this.messages.length;
     this.hudMsg.setText(String(nm));
     this.hudMsgBadge.setVisible(nm > 0); this.hudMsg.setVisible(nm > 0);
@@ -1502,6 +1574,7 @@ class GameScene extends Phaser.Scene {
     this.updateOven(dt);
     this.updateListings(dt);
     this.updateTraffic(dt);
+    this.updateLabels(dt);
     this.updateTasks();
     this.updateHUD();
   }
@@ -1612,22 +1685,24 @@ class GameScene extends Phaser.Scene {
 
   taskBanner(title, sub, reward) {
     if (this.banner) this.banner.destroy();
-    const c = this.add.container(GAME_W / 2, 112).setDepth(9600);
+    const c = this.add.container(GAME_W / 2, 140).setDepth(9600);
+    const st = UI.text(this, -158, 2, sub, 13, '#5d4037', { fontStyle: '500', wordWrap: { width: 230 } });
+    const h = Math.max(66, 36 + st.height + 10);
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.3).fillRoundedRect(-212, -30, 428, 66, 16);
-    g.fillStyle(0xffd166, 1).fillRoundedRect(-214, -34, 428, 66, 16);
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(-212, -30, 428, h, 16);
+    g.fillStyle(0xffd166, 1).fillRoundedRect(-214, -34, 428, h, 16);
     g.fillStyle(0xffffff, 0.35).fillRoundedRect(-206, -30, 412, 8, 4);
-    g.lineStyle(3, 0x3b2b22, 0.9).strokeRoundedRect(-214, -34, 428, 66, 16);
+    g.lineStyle(3, 0x3b2b22, 0.9).strokeRoundedRect(-214, -34, 428, h, 16);
     c.add(g);
-    c.add(UI.img(this, -184, -2, 'ic_star', 1.1));
+    c.add(UI.img(this, -184, -34 + h / 2, 'ic_star', 1.1));
     c.add(UI.text(this, -158, -26, title, 20, '#3b2b22', { fontStyle: '700' }));
-    c.add(UI.text(this, -158, 2, sub, 13, '#5d4037', { fontStyle: '500', wordWrap: { width: 260 } }));
-    c.add(UI.text(this, 200, -16, reward, 22, '#2e7d32', { fontStyle: '700', stroke: '#ffffff', strokeThickness: 4 }).setOrigin(1, 0));
+    c.add(st);
+    c.add(UI.text(this, 200, -34 + h / 2, reward, 22, '#2e7d32', { fontStyle: '700', stroke: '#ffffff', strokeThickness: 4 }).setOrigin(1, 0.5));
     c.setScale(0.3).setAlpha(0);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: c, alpha: 0, y: 96, delay: 2900, duration: 500, onComplete: () => c.destroy() });
+    this.tweens.add({ targets: c, alpha: 0, y: 124, delay: 2900, duration: 500, onComplete: () => c.destroy() });
     for (let k = 0; k < 12; k++) {
-      const sp = UI.img(this, GAME_W / 2 + rand(-210, 210), 112 + rand(-30, 30), 'sparkle', rand(0.7, 1.3)).setDepth(9601).setAlpha(0);
+      const sp = UI.img(this, GAME_W / 2 + rand(-210, 210), 140 + rand(-30, 30), 'sparkle', rand(0.7, 1.3)).setDepth(9601).setAlpha(0);
       this.tweens.add({ targets: sp, alpha: 1, angle: 180, y: sp.y - rand(10, 30), duration: 500, delay: 150 + k * 70, yoyo: true, onComplete: () => sp.destroy() });
     }
     this.banner = c;

@@ -83,6 +83,14 @@ class BootScene extends Phaser.Scene {
         Art.line(ctx, 10, y, 17, y, '#6d4c41', 1.4);
       });
     });
+    tex('ic_shirt', 24, 22, (ctx) => {
+      Art.poly(ctx, [[8, 2], [16, 2], [22, 7], [19, 11], [17, 9.5], [17, 20], [7, 20], [7, 9.5], [5, 11], [2, 7]], '#ec407a', OUTLINE, 1);
+      Art.poly(ctx, [[9.5, 2], [12, 5.5], [14.5, 2]], '#ffffff', OUTLINE, 0.8);
+    });
+    tex('ic_park', 22, 22, (ctx) => {
+      Art.rr(ctx, 2, 2, 18, 18, 4, '#1e63c4', '#ffffff', 1.6);
+      Art.text(ctx, 'P', 11, 12, 13, '#ffffff');
+    });
     tex('ic_swiss', 16, 16, (ctx) => {
       Art.rr(ctx, 1, 1, 14, 14, 2.5, '#d52b1e', OUTLINE, 0.8);
       Art.rr(ctx, 6.6, 3.6, 2.8, 8.8, 0.4, '#ffffff');

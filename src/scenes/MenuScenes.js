@@ -9,37 +9,63 @@ class MenuScene extends Phaser.Scene {
     UI.cam(this);
     const sv = Save.data;
     UI.img(this, 0, 0, 'world_bg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x101420, 0.45).setOrigin(0);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0d111b, 0.62).setOrigin(0);
+    UI.vignette(this);
 
-    UI.text(this, GAME_W / 2, 62, 'Ivan macht das schon', 54, '#ffd166', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 10 }).setOrigin(0.5);
-    UI.text(this, GAME_W / 2, 114, 'Pizza backen · Autos flicken · Türen einbauen · online verkaufen', 18, '#ffffff', { stroke: '#1f2430', strokeThickness: 5 }).setOrigin(0.5);
+    // Titel
+    UI.text(this, GAME_W / 2, 58, 'Ivan macht das schon', 52, '#ffd166', { fontStyle: '700', stroke: '#1f2430', strokeThickness: 10 })
+      .setOrigin(0.5).setShadow(0, 4, 'rgba(0,0,0,0.45)', 6, true, true);
+    UI.pill(this, GAME_W / 2, 108, 'Pizza backen · Autos flicken · Türen einbauen · online verkaufen', 15, '#ffffff', 0x1f2430, 0xe0b23a);
 
-    // Ivan gross
-    const shadow = this.add.ellipse(250, 470, 120, 22, 0x000000, 0.3);
-    const ivan = this.add.image(250, 476, Art.ensureIvanBig(this, sv.outfit, sv.watch)).setOrigin(0.5, 1).setScale(0.62);
-    this.tweens.add({ targets: ivan, y: 468, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Ivan im Scheinwerferlicht
+    const glow = this.add.graphics();
+    for (let r = 150; r > 0; r -= 10) { glow.fillStyle(0xffd166, 0.018); glow.fillCircle(250, 330, r); }
+    const shadow = this.add.ellipse(250, 458, 130, 24, 0x000000, 0.35);
+    const ivan = this.add.image(250, 462, Art.ensureIvanBig(this, sv.outfit, sv.watch)).setOrigin(0.5, 1).setScale(0.6);
+    this.tweens.add({ targets: ivan, y: 455, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: shadow, scaleX: 0.9, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    UI.text(this, 250, 500, 'Ivan Knezevic', 22, '#ffffff', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 5 }).setOrigin(0.5);
-    if (sv.watch) {
-      const w = WATCHES.find((x) => x.key === sv.watch);
-      UI.text(this, 250, 524, 'trägt: ' + w.name, 13, '#e0b23a', { stroke: '#1f2430', strokeThickness: 4 }).setOrigin(0.5);
-    }
+    const w = sv.watch ? WATCHES.find((x) => x.key === sv.watch) : null;
+    const outfit = CLOTHES.find((c) => c.key === sv.outfit);
+    const plate = this.add.graphics();
+    plate.fillStyle(0x000000, 0.3).fillRoundedRect(147, 474, 210, 56, 14);
+    plate.fillStyle(0x1f2430, 0.97).fillRoundedRect(145, 470, 210, 56, 14);
+    plate.lineStyle(2, 0xe0b23a, 0.9).strokeRoundedRect(145, 470, 210, 56, 14);
+    UI.text(this, 250, 489, 'Ivan Knezevic', 19, '#ffffff', { fontStyle: '700' }).setOrigin(0.5);
+    UI.text(this, 250, 511, w ? 'trägt: ' + w.name : 'im Outfit: ' + (outfit ? outfit.name : 'Hemd & Weste'), 12, '#e0b23a', { fontStyle: '700' }).setOrigin(0.5);
 
-    UI.panel(this, 470, 160, 380, 360, 0x1f2430, 0.88, 0xe0b23a);
-    UI.button(this, 660, 214, 320, 62, `Spielen – Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261, size: 26 });
-    UI.button(this, 660, 290, 320, 52, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a });
-    UI.button(this, 660, 354, 320, 52, "So geht's", () => { this.scene.pause(); this.scene.launch('Help', { back: 'Menu' }); }, { color: 0x90caf9 });
+    // Rechte Seite: Knöpfe + Fortschritt
+    UI.panel(this, 500, 148, 380, 374, 0x1f2430, 0.94, 0xe0b23a);
+    UI.button(this, 690, 196, 330, 60, `Spielen – Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261, size: 25 });
+    UI.button(this, 606, 262, 162, 46, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a, size: 17 });
+    UI.button(this, 774, 262, 162, 46, "So geht's", () => { this.scene.pause(); this.scene.launch('Help', { back: 'Menu' }); }, { color: 0x90caf9, size: 17 });
 
-    UI.img(this, 560, 412, 'ic_coin', 1);
-    UI.text(this, 578, 412, fmtMoney(sv.money), 20, '#ffe066', { fontStyle: 'bold' }).setOrigin(0, 0.5);
-    UI.text(this, 660, 442, `Bester Tag: ${fmtMoney(sv.bestDay)} · Uhren ${sv.watches.length}/${WATCHES.length} · Kleider ${sv.outfits.length}/${CLOTHES.length} · Autos ${sv.cars.length}/${CARS.length} · Parkplätze ${(sv.parking || []).filter(Boolean).length}/${L.parkSpots.length}`, 11, '#cfd8dc').setOrigin(0.5);
+    UI.text(this, 690, 300, 'Dein Fortschritt', 13, '#b0bec5', { fontStyle: '700' }).setOrigin(0.5, 0);
+    const tiles = [
+      ['ic_coin', fmtMoney(sv.money), 'Kontostand'],
+      ['ic_star', fmtMoney(sv.bestDay), 'Bester Tag'],
+      ['ic_watch', `${sv.watches.length} / ${WATCHES.length}`, 'Uhren'],
+      ['ic_shirt', `${sv.outfits.length} / ${CLOTHES.length}`, 'Kleider'],
+      ['ic_car', `${sv.cars.length} / ${CARS.length}`, 'Autos'],
+      ['ic_park', `${(sv.parking || []).filter(Boolean).length} / ${L.parkSpots.length}`, 'Parkplätze'],
+    ];
+    tiles.forEach(([icon, val, label], i) => {
+      const x = 522 + (i % 3) * 114, y = 322 + Math.floor(i / 3) * 58;
+      const g = this.add.graphics();
+      g.fillStyle(0x2a3040, 1).fillRoundedRect(x, y, 108, 50, 10);
+      g.lineStyle(1, 0x41495e, 1).strokeRoundedRect(x, y, 108, 50, 10);
+      const ic = UI.img(this, x + 18, y + 25, icon, 0.85);
+      UI.fit(ic, 26);
+      const vt = UI.text(this, x + 34, y + 9, val, 14, '#ffe066', { fontStyle: '700' });
+      for (let fs = 13; vt.width > 70 && fs >= 9; fs--) vt.setFontSize(fs);
+      UI.text(this, x + 34, y + 29, label, 11, '#b0bec5', { fontStyle: '500' });
+    });
 
     let confirm = false;
-    const reset = UI.button(this, 660, 488, 220, 36, 'Neu anfangen', () => {
-      if (!confirm) { confirm = true; reset.setLabel('Wirklich? Nochmal tippen'); return; }
+    const reset = UI.button(this, 690, 488, 200, 32, 'Neu anfangen', () => {
+      if (!confirm) { confirm = true; reset.setLabel('Wirklich? Nochmal tippen').setColor(0xe57373); return; }
       Save.reset();
       this.scene.restart();
-    }, { color: 0xe57373, size: 14 });
+    }, { color: 0x78909c, size: 13 });
   }
 }
 
@@ -49,30 +75,52 @@ class HelpScene extends Phaser.Scene {
 
   create() {
     UI.cam(this);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.6).setOrigin(0).setInteractive();
-    UI.panel(this, 90, 30, 780, 484);
-    UI.text(this, 480, 50, "So geht's", 28, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5, 0);
-    const lines = [
-      '• Kunden kommen an die Theke. Tippe auf die Theke (oder einen Kunden), um den Auftrag anzunehmen.',
-      '• Pizza: am Arbeitstisch belegen → in den Ofen → rechtzeitig rausnehmen (grün!) → an der Theke abgeben.',
-      '• Auto: zum Auto in der Werkstatt laufen, Fehler finden, Werkzeug wählen, Schrauben anziehen.',
-      '• Tür: über die Strasse zum blinkenden Haus laufen und die Tür gerade einbauen.',
-      '• Online: am Laptop Foto, Titel und Preis machen. Später schreiben Käufer – verhandeln!',
-      '• Ivan hat nur zwei Hände: Mit einer Pizza in der Hand kann er nichts anderes erledigen.',
-      '• Pizza in der Hand? Oben auf «In den Ofen» bzw. «Abgeben» tippen – Ivan bringt sie hin.',
-      '• Ofen voll? Fertige Pizza wird getauscht, sonst wartet die neue am Ofen und rutscht selbst rein.',
-      '• Verbrannt? Nach 2 Sekunden ist die Pizza weg – und der Kunde geht wütend.',
-      '• Tagesaufgaben: jeden Tag 3 Aufgaben (oben rechts) – leicht 2\'000, mittel bis 5\'000, schwer bis 8\'000 Fr.!',
-      '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
-      '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
-      '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!), Bösch und Barbara.',
-      '• Parkplätze am Strassenrand kaufen (1\'000 Fr.) = 150 Fr. Miete pro Tag. Alle paar Tage putzen!',
-      '',
-      'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
-      'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',
-    ];
-    UI.text(this, 112, 84, lines.join('\n'), 14, '#1d1d1d', { wordWrap: { width: 736 }, lineSpacing: 2 });
-    UI.button(this, 480, 476, 200, 48, 'Alles klar!', () => {
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.62).setOrigin(0).setInteractive();
+    UI.panel(this, 40, 18, 880, 504);
+    UI.text(this, 480, 30, "So geht's", 28, '#1d1d1d', { fontStyle: '700' }).setOrigin(0.5, 0);
+
+    // Breite eines Leerzeichens messen (damit der fette Anfang genau vor dem Text steht)
+    const m1 = UI.text(this, 0, -100, 'a' + '\u00A0'.repeat(20) + 'a', 14, '#000'), m2 = UI.text(this, 0, -100, 'aa', 14, '#000');
+    const spaceW = Math.max(2, (m1.width - m2.width) / 20);
+    m1.destroy(); m2.destroy();
+    const col = (x, y, title, items, width) => {
+      UI.text(this, x, y, title, 16, '#e65100', { fontStyle: '700' });
+      y += 26;
+      items.forEach(([icon, head, text]) => {
+        const ic = UI.img(this, x + 13, y + 11, icon, 0.8);
+        UI.fit(ic, 24);
+        const t = UI.text(this, x + 32, y, '', 14, '#333333', { wordWrap: { width: width - 32 }, lineSpacing: 1 });
+        t.setText(head ? `${head} ${text}` : text);
+        if (head) {
+          // Stichwort fett davor
+          const h = UI.text(this, x + 32, y, head, 14, '#1d1d1d', { fontStyle: '700' });
+          t.setText('\u00A0'.repeat(Math.ceil((h.width + 5) / spaceW)) + text);
+        }
+        y += Math.max(26, t.height + 11);
+      });
+      return y;
+    };
+    col(64, 72, 'Die Aufträge', [
+      ['ic_pizza', 'Pizza:', 'am Arbeitstisch belegen → in den Ofen → rechtzeitig raus (grün!) → an der Theke abgeben.'],
+      ['ic_car', 'Auto:', 'in die Werkstatt laufen, Fehler finden, Werkzeug wählen, Schrauben anziehen.'],
+      ['ic_door', 'Tür:', 'über die Strasse zum blinkenden Haus und die Tür gerade einbauen.'],
+      ['ic_laptop', 'Online:', 'am Laptop Foto, Titel und Preis machen. Später schreiben Käufer – verhandeln!'],
+      ['ic_list', 'Tagesaufgaben:', "3 pro Tag (oben rechts). Leicht 2'000, mittel bis 5'000, schwer bis 8'000 Fr.!"],
+      ['ic_star', 'Stammkunden:', 'Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!), Bösch und Barbara.'],
+    ], 400);
+    col(496, 72, 'Gut zu wissen', [
+      ['ic_raw', 'Zwei Hände:', 'Mit einer Pizza in der Hand kann Ivan nichts anderes tun. Oben «In den Ofen» / «Abgeben» tippen.'],
+      ['ic_pizza', 'Ofen voll?', 'Fertige Pizza wird getauscht, sonst wartet die neue am Ofen und rutscht selbst rein.'],
+      ['ic_burnt', 'Verbrannt?', 'Nach 2 Sekunden ist die Pizza weg – und der Kunde geht wütend.'],
+      ['ic_watch', 'Die Zeit läuft', 'immer weiter, auch in den Minispielen. Behalte den Ofen im Blick!'],
+      ['ic_shirt', 'Einkaufen:', 'gegenüber im Kleider-Shop und in der Luxus-Boutique (Uhren, Autos).'],
+      ['ic_park', 'Parkplätze:', "kaufen (1'000 Fr.) = 150 Fr. Miete pro Tag. Alle paar Tage putzen!"],
+    ], 400);
+
+    const g = this.add.graphics();
+    g.fillStyle(0xf5e6c8, 1).fillRoundedRect(64, 420, 832, 40, 10);
+    UI.text(this, 480, 440, 'Antippen / Klicken = hinlaufen und benutzen   ·   PC: WASD = laufen, E / Leertaste = benutzen, ESC = Pause', 12.5, '#5d4037', { fontStyle: '700' }).setOrigin(0.5);
+    UI.button(this, 480, 490, 200, 42, 'Alles klar!', () => {
       this.scene.stop();
       if (this.back) this.scene.resume(this.back);
     }, { color: 0x81c784 });
@@ -88,52 +136,74 @@ class SummaryScene extends Phaser.Scene {
     const s = this.d.stats;
     const sv = Save.data;
     UI.img(this, 0, 0, 'world_bg').setOrigin(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b1020, 0.65).setOrigin(0);
-    UI.panel(this, 180, 20, 600, 500);
-    UI.text(this, 480, 38, `Feierabend – Tag ${this.d.day}`, 30, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b1020, 0.68).setOrigin(0);
+    UI.panel(this, 130, 14, 700, 512);
+    UI.text(this, 480, 28, `Feierabend – Tag ${this.d.day}`, 29, '#1d1d1d', { fontStyle: '700' }).setOrigin(0.5, 0);
 
     const score = s.happy / Math.max(1, s.happy + s.angry + s.open * 0.5);
     const stars = s.happy === 0 ? 1 : clamp(Math.round(score * 5), 1, 5);
     for (let i = 0; i < 5; i++) {
-      const st = this.add.image(400 + i * 40, 104, i < stars ? 'ic_star' : 'ic_star_off').setScale(0);
-      this.tweens.add({ targets: st, scale: 1.15 / HD, duration: 250, delay: 200 + i * 120, ease: 'Back.easeOut' });
+      const st = this.add.image(400 + i * 40, 88, i < stars ? 'ic_star' : 'ic_star_off').setScale(0);
+      this.tweens.add({ targets: st, scale: 1.1 / HD, duration: 250, delay: 200 + i * 120, ease: 'Back.easeOut' });
     }
     const comments = ['Puh, harter Tag…', 'Da geht noch mehr.', 'Ganz okay.', 'Sehr gut gemacht!', 'Ivan ist der Beste!'];
-    UI.text(this, 480, 128, comments[stars - 1], 18, '#6d4c41', { fontStyle: 'italic' }).setOrigin(0.5, 0);
+    UI.text(this, 480, 110, comments[stars - 1], 16, '#6d4c41', { fontStyle: '500' }).setOrigin(0.5, 0);
 
-    const rows = [
-      ['Pizzas ausgeliefert', s.served.pizza],
-      ['Autos repariert', s.served.car],
-      ['Türen eingebaut', s.served.door],
-      ['Online verkauft', s.served.online],
-      ['Kunden zufrieden / verärgert', `${s.happy} / ${s.angry}`],
-      ['Verbrannte Pizzas', s.burnt],
-      ['Unerledigt', s.open],
-    ];
-    if (s.tasks) rows.push([`Tagesaufgaben geschafft: ${s.tasksDone} von ${s.tasks.length}`, '+' + fmtMoney(s.taskBonus || 0)]);
-    if (s.lateSales > 0) rows.push(['Nach Feierabend verkauft', fmtMoney(s.lateSales)]);
-    if (s.parkOwned) rows.push([`Parkplatz-Miete (${s.parkOwned - s.parkDirty}/${s.parkOwned} sauber)`, fmtMoney(s.parkRent)]);
-    if (s.parkDirty) rows.push(['Dreckige Parkplätze – keine Miete!', s.parkDirty]);
-    const step = rows.length > 9 ? 20 : 24;
-    rows.forEach(([k, v], i) => {
-      const warn = String(k).startsWith('Dreckige');
-      const task = String(k).startsWith('Tagesaufgaben');
-      const good = task && s.tasksDone > 0;
-      UI.text(this, 250, 166 + i * step, k, step < 24 ? 15.5 : 17, warn ? '#c62828' : task ? '#1d1d1d' : '#333333', task ? { fontStyle: 'bold' } : {});
-      UI.text(this, 710, 166 + i * step, String(v), step < 24 ? 15.5 : 17, warn ? '#c62828' : good ? '#2e7d32' : '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
-      if (task) {
+    // Zwei Karten: links die Arbeit, rechts das Geld
+    const card = (x, y, w, h, title) => {
+      const g = this.add.graphics();
+      g.fillStyle(0xffffff, 0.75).fillRoundedRect(x, y, w, h, 12);
+      g.lineStyle(1.5, 0xd7ccc8, 1).strokeRoundedRect(x, y, w, h, 12);
+      UI.text(this, x + 14, y + 10, title, 15, '#e65100', { fontStyle: '700' });
+    };
+    const top = 142, ch = 270;
+    card(152, top, 316, ch, 'Arbeit');
+    card(484, top, 324, ch, 'Geld');
+
+    const rowL = (i, icon, label, val, color) => {
+      const y = top + 46 + i * 31;
+      if (icon) { const ic = UI.img(this, 176, y, icon, 0.7); UI.fit(ic, 22); }
+      UI.text(this, 196, y, label, 14, '#333333', { fontStyle: '500' }).setOrigin(0, 0.5);
+      UI.text(this, 452, y, String(val), 15, color || '#1d1d1d', { fontStyle: '700' }).setOrigin(1, 0.5);
+    };
+    rowL(0, 'ic_pizza', 'Pizzas ausgeliefert', s.served.pizza);
+    rowL(1, 'ic_car', 'Autos repariert', s.served.car);
+    rowL(2, 'ic_door', 'Türen eingebaut', s.served.door);
+    rowL(3, 'ic_laptop', 'Online verkauft', s.served.online);
+    rowL(4, 'ic_heart', 'Kunden zufrieden', s.happy, '#2e7d32');
+    rowL(5, 'ic_anger', 'Kunden verärgert', s.angry, s.angry ? '#c62828' : null);
+    rowL(6, 'ic_burnt', `Verbrannt · unerledigt`, `${s.burnt} · ${s.open}`, s.burnt ? '#c62828' : null);
+
+    const jobs = s.earned - (s.taskBonus || 0) - (s.lateSales || 0) - (s.parkRent || 0);
+    const money = [['Aufträge', fmtMoney(jobs)]];
+    if (s.tasks) money.push(['tasks', '+' + fmtMoney(s.taskBonus || 0)]);
+    if (s.lateSales > 0) money.push(['Nach Feierabend verkauft', fmtMoney(s.lateSales)]);
+    if (s.parkOwned) money.push([`Parkplatz-Miete (${s.parkOwned - s.parkDirty}/${s.parkOwned} sauber)`, fmtMoney(s.parkRent)]);
+    money.forEach(([k, v], i) => {
+      const y = top + 46 + i * 31;
+      if (k === 'tasks') {
+        UI.text(this, 500, y, `Tagesaufgaben ${s.tasksDone}/${s.tasks.length}`, 14, '#333333', { fontStyle: '500' }).setOrigin(0, 0.5);
         const g = this.add.graphics();
-        s.tasks.forEach((t, j) => UI.taskDot(g, 568 + j * 20, 166 + i * step + (step < 24 ? 10 : 11), 7.5, { state: t.state, val: 0, n: 1 }));
+        s.tasks.forEach((t, j) => UI.taskDot(g, 652 + j * 19, y, 7.5, { state: t.state, val: 0, n: 1 }));
+        UI.text(this, 792, y, v, 15, s.tasksDone ? '#2e7d32' : '#1d1d1d', { fontStyle: '700' }).setOrigin(1, 0.5);
+        return;
       }
+      UI.text(this, 500, y, k, 14, '#333333', { fontStyle: '500' }).setOrigin(0, 0.5);
+      UI.text(this, 792, y, v, 15, '#1d1d1d', { fontStyle: '700' }).setOrigin(1, 0.5);
     });
-    const yEnd = 166 + rows.length * step + 6;
-    UI.text(this, 250, yEnd, 'Verdient heute', 20, '#1d1d1d', { fontStyle: 'bold' });
-    UI.text(this, 710, yEnd, fmtMoney(s.earned), 20, '#2e7d32', { fontStyle: 'bold' }).setOrigin(1, 0);
-    UI.text(this, 250, yEnd + 28, 'Kontostand', 17, '#333333');
-    UI.text(this, 710, yEnd + 28, fmtMoney(sv.money), 17, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
+    if (s.parkDirty) {
+      const y = top + 46 + money.length * 31;
+      UI.text(this, 500, y, `${s.parkDirty} dreckig – dort keine Miete!`, 13, '#c62828', { fontStyle: '700' }).setOrigin(0, 0.5);
+    }
+    const g = this.add.graphics();
+    g.lineStyle(1.5, 0xd7ccc8, 1).lineBetween(500, top + 196, 792, top + 196);
+    UI.text(this, 500, top + 218, 'Verdient heute', 18, '#1d1d1d', { fontStyle: '700' }).setOrigin(0, 0.5);
+    UI.text(this, 792, top + 218, fmtMoney(s.earned), 20, '#2e7d32', { fontStyle: '700' }).setOrigin(1, 0.5);
+    UI.text(this, 500, top + 246, 'Kontostand', 14, '#5d4037', { fontStyle: '500' }).setOrigin(0, 0.5);
+    UI.text(this, 792, top + 246, fmtMoney(sv.money), 15, '#1d1d1d', { fontStyle: '700' }).setOrigin(1, 0.5);
 
-    UI.button(this, 360, 478, 210, 48, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a });
-    UI.button(this, 600, 478, 210, 48, `Tag ${sv.day} starten`, () => this.scene.start('Game'), { color: 0xf4a261 });
+    UI.button(this, 360, 466, 220, 48, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a });
+    UI.button(this, 600, 466, 220, 48, `Tag ${sv.day} starten`, () => this.scene.start('Game'), { color: 0xf4a261 });
   }
 }
 
@@ -196,12 +266,12 @@ class ShopScene extends Phaser.Scene {
     });
 
     if (this.inGame) {
-      UI.button(this, GAME_W / 2, 510, 300, 42, 'Zurück in den Laden', () => this.leave(), { color: 0xf4a261 });
-      UI.text(this, GAME_W / 2, 534, 'Beim Einkaufen steht die Zeit still.', 11, '#b0bec5').setOrigin(0.5);
+      UI.button(this, GAME_W / 2, 506, 300, 42, 'Zurück in den Laden', () => this.leave(), { color: 0xf4a261 });
+      UI.text(this, GAME_W / 2 + 166, 506, 'Beim Einkaufen\nsteht die Zeit still.', 11, '#b0bec5', { fontStyle: '500' }).setOrigin(0, 0.5);
       this.input.keyboard.on('keydown-ESC', () => this.leave());
     } else {
-      UI.button(this, 160, 510, 200, 42, 'Zum Menü', () => this.scene.start('Menu'), { color: 0x90a4ae });
-      UI.button(this, 800, 510, 240, 42, `Weiter: Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261 });
+      UI.button(this, 160, 506, 200, 42, 'Zum Menü', () => this.scene.start('Menu'), { color: 0x90a4ae });
+      UI.button(this, 800, 506, 240, 42, `Weiter: Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261 });
     }
   }
 
@@ -326,11 +396,13 @@ class TasksScene extends Phaser.Scene {
       g.lineStyle(2, tk.state === 'done' ? 0x66bb6a : tk.state === 'failed' ? 0xe57373 : 0xd7ccc8, 1).strokeRoundedRect(214, y, 532, 80, 12);
       g.fillStyle(0xf5e6c8, 1).fillCircle(252, y + 40, 24);
       UI.img(this, 252, y + 40, tk.def.icon, 1.25);
-      UI.text(this, 288, y + 10, taskText(tk), 17, '#1d1d1d', { fontStyle: 'bold', wordWrap: { width: 300 } });
+      const tt = UI.text(this, 288, y + 8, taskText(tk), 17, '#1d1d1d', { fontStyle: 'bold', wordWrap: { width: 330 } });
+      if (tt.height > 26) tt.setFontSize(14);
+      const chipY = Math.max(y + 36, y + 8 + tt.height + 4);
 
       const clean = tk.def.kind === 'clean';
       const prog = tk.def.money ? `${fmtMoney(tk.val)} / ${fmtMoney(tk.n)}` : `${tk.val} / ${tk.n}`;
-      const barY = y + 62;
+      const barY = chipY + 26;
       const bar = UI.bar(this, 288, barY, 190, 10);
       bar.set(tk.n ? tk.val / tk.n : 0, tk.state === 'failed' ? 0xbdbdbd : tk.state === 'done' || tk.state === 'holding' ? 0x66bb6a : 0xffb300);
       UI.text(this, 486, barY - 8, clean ? `${tk.def.need}: ${prog}` : prog, 12.5, '#5d4037', { fontStyle: 'bold' });
@@ -346,11 +418,11 @@ class TasksScene extends Phaser.Scene {
 
       // Schwierigkeit (Leicht / Mittel / Schwer) + Belohnung
       const lv = TASK_LEVELS[tk.def.level];
-      const chip = UI.text(this, 288, y + 38, lv.name, 11, '#ffffff', { fontStyle: 'bold', padding: { x: 6, y: 1 } });
+      const chip = UI.text(this, 288, chipY, lv.name, 11, '#ffffff', { fontStyle: 'bold', padding: { x: 6, y: 1 } });
       const cg = this.add.graphics();
-      cg.fillStyle(lv.color, 1).fillRoundedRect(288, y + 38, chip.width, chip.height, 6);
+      cg.fillStyle(lv.color, 1).fillRoundedRect(288, chipY, chip.width, chip.height, 6);
       chip.setDepth(1);
-      UI.text(this, 294 + chip.width, y + 38, `${fmtMoney(tk.def.reward)} Belohnung`, 12, lv.css, { fontStyle: 'bold' });
+      UI.text(this, 294 + chip.width, chipY, `${fmtMoney(tk.def.reward)} Belohnung`, 12, lv.css, { fontStyle: 'bold' });
     });
 
     const hint = this.intro

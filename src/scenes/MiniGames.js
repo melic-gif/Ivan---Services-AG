@@ -14,10 +14,16 @@ class MiniScene extends Phaser.Scene {
     // Abdunkeln (HUD oben bleibt sichtbar), blockiert Klicks aufs Spiel
     this.add.rectangle(0, 46, GAME_W, GAME_H - 46, 0x000000, 0.5).setOrigin(0).setInteractive();
     UI.panel(this, 150, 56, 660, 474, 0xfdf6e3);
-    this.titleText = UI.text(this, 178, 68, title, 24, '#1d1d1d', { fontStyle: 'bold' });
-    this.stepText = UI.text(this, 178, 100, step, 16, '#555555');
-    UI.button(this, 772, 84, 44, 40, 'X', () => this.cancel(), { color: 0xe57373, size: 18 });
-    UI.text(this, 738, 76, 'Die Zeit läuft weiter!', 12, '#8d6e63', { fontStyle: 'italic' }).setOrigin(1, 0);
+    // Kopfzeile mit Titel, Hinweis und Schliessen-Knopf
+    const hb = this.add.graphics();
+    hb.fillStyle(0xf4a261, 1).fillRoundedRect(151.5, 57.5, 657, 40, { tl: 17, tr: 17, bl: 0, br: 0 });
+    hb.fillStyle(0xffffff, 0.25).fillRoundedRect(162, 62, 636, 6, 3);
+    hb.lineStyle(2, 0x3b2b22, 0.35).lineBetween(152, 98, 808, 98);
+    this.titleText = UI.text(this, 174, 78, title, 21, '#3b2b22', { fontStyle: '700' }).setOrigin(0, 0.5);
+    this.stepText = UI.text(this, 176, 106, step, 15, '#5d4037', { fontStyle: '500' });
+    UI.button(this, 784, 78, 34, 30, 'X', () => this.cancel(), { color: 0xe57373, size: 15 });
+    const warn = UI.text(this, 756, 78, 'Die Zeit läuft weiter!', 12, '#3b2b22', { fontStyle: '700' }).setOrigin(1, 0.5);
+    if (this.titleText.x + this.titleText.width > warn.x - warn.width - 10) warn.setVisible(false);
     this.fbText = UI.text(this, 480, 150, '', 22, '#2e7d32', { fontStyle: 'bold', stroke: '#ffffff', strokeThickness: 5 })
       .setOrigin(0.5).setDepth(100).setAlpha(0);
     this.input.keyboard.on('keydown-ESC', () => this.cancel());
@@ -25,8 +31,8 @@ class MiniScene extends Phaser.Scene {
 
   setStep(s) { this.stepText.setText(s); }
 
-  feedback(text, color = '#2e7d32', y = 150) {
-    this.fbText.setText(text).setColor(color).setY(y).setAlpha(1).setScale(1);
+  feedback(text, color = '#2e7d32', y = 150, x = 480) {
+    this.fbText.setText(text).setColor(color).setPosition(x, y).setAlpha(1).setScale(1);
     if (this.fbTween) this.fbTween.stop();
     this.fbTween = this.tweens.add({ targets: this.fbText, alpha: 0, delay: 900, duration: 400 });
   }
@@ -84,8 +90,8 @@ class PizzaPrepScene extends MiniScene {
     TOPPINGS.forEach((t, i) => {
       const col = i % 2, row = Math.floor(i / 2);
       const b = UI.button(this, 560 + col * 150, 270 + row * 62, 138, 50, t.name, () => this.tap(t, b),
-        { color: 0xffffff, size: 16, icon: 'top_' + t.key, iconX: -52, iconScale: 1.3 });
-      b.label.setX(10);
+        { color: 0xffffff, size: 16, icon: 'top_' + t.key, iconX: -46, iconScale: 1.0 });
+      b.label.setX(12);
       this.btns[t.key] = b;
     });
 
@@ -102,10 +108,10 @@ class PizzaPrepScene extends MiniScene {
       this.mistakes++;
       Sfx.bad(this);
       this.shake(btn);
-      this.feedback('Falsch! Das wurde nicht bestellt.', '#c62828', 470);
+      this.feedback('Falsch! Das wurde nicht bestellt.', '#c62828', 456, 635);
       return;
     }
-    if (this.doneSet.has(t.key)) { this.feedback('Ist schon drauf!', '#8d6e63', 470); return; }
+    if (this.doneSet.has(t.key)) { this.feedback('Ist schon drauf!', '#8d6e63', 456, 635); return; }
     this.doneSet.add(t.key);
     Sfx.ok(this);
     for (let i = 0; i < 8; i++) {
@@ -118,7 +124,7 @@ class PizzaPrepScene extends MiniScene {
     if (this.doneSet.size === this.need.length) {
       this.finished = true;
       Sfx.done(this);
-      this.feedback('Perfekt! Ab in den Ofen!', '#2e7d32', 470);
+      this.feedback('Perfekt! Ab in den Ofen!', '#2e7d32', 456, 635);
       this.time.delayedCall(700, () => this.finish({ quality: clamp(1 - this.mistakes * 0.25, 0, 1) }));
     }
   }
@@ -162,15 +168,16 @@ class CarRepairScene extends MiniScene {
 
     // Teile zum Antippen
     const parts = [
-      { key: 'reifen', name: 'Reifen', ...U(71.2, 34.2), ly: 28 },
-      { key: 'oel', name: 'Motor', ...U(75, 23), ly: -42 },
-      { key: 'batterie', name: 'Batterie', ...U(87, 28.5), ly: 28 },
-      { key: 'auspuff', name: 'Auspuff', ...U(2, 35), ly: 28 },
+      { key: 'reifen', name: 'Reifen', ...U(71.2, 34.2), lx: 0, ly: 36 },
+      { key: 'oel', name: 'Motor', ...U(77, 21), lx: 0, ly: -36 },
+      { key: 'batterie', name: 'Batterie', ...U(88, 31), lx: 1, ly: 0 },
+      { key: 'auspuff', name: 'Auspuff', ...U(2, 35), lx: 0, ly: 36 },
     ];
     this.hotspots = parts.map((p) => {
       const c = this.add.container(p.x, p.y);
-      const ring = this.add.circle(0, 0, 21, 0xffffff, 0.35).setStrokeStyle(3, 0x1d1d1d);
-      const lbl = UI.text(this, 0, p.ly, p.name, 13, '#1d1d1d', { fontStyle: 'bold', backgroundColor: '#ffffffcc', padding: { x: 3, y: 1 } }).setOrigin(0.5, 0);
+      const ring = this.add.circle(0, 0, 18, 0xffffff, 0.35).setStrokeStyle(3, 0x1d1d1d);
+      const lbl = UI.pill(this, 0, p.ly, p.name, 12, '#1d1d1d', 0xffffff, 0x1d1d1d);
+      if (p.lx) lbl.setX(26 + lbl.list[1].width / 2 + 14);   // Label rechts neben dem Kreis
       c.add([ring, lbl]);
       c.setSize(56, 56).setInteractive({ useHandCursor: true });
       c.on('pointerdown', () => this.tapPart(p, c));
@@ -187,11 +194,11 @@ class CarRepairScene extends MiniScene {
       this.mistakes++;
       Sfx.bad(this);
       this.shake(c);
-      this.feedback(p.name + ' ist in Ordnung.', '#c62828', 470);
+      this.feedback(p.name + ' ist in Ordnung.', '#c62828', 192);
       return;
     }
     Sfx.ok(this);
-    this.feedback('Gefunden: ' + this.problem.name + '!', '#2e7d32', 470);
+    this.feedback('Gefunden: ' + this.problem.name + '!', '#2e7d32', 192);
     this.hotspots.forEach((h) => h.destroy());
     this.step = 2;
     this.setStep('Schritt 2/3: Welches Werkzeug brauchst du?');
@@ -204,7 +211,7 @@ class CarRepairScene extends MiniScene {
       this.mistakes++;
       Sfx.bad(this);
       this.shake(btn);
-      this.feedback('Das hilft hier nicht!', '#c62828', 400);
+      this.feedback('Das hilft hier nicht!', '#c62828', 192);
       return;
     }
     Sfx.ok(this);
@@ -238,7 +245,7 @@ class CarRepairScene extends MiniScene {
       if (this.screwsDone >= 3) {
         this.step = 4;
         Sfx.done(this);
-        this.feedback('Repariert!', '#2e7d32', 380);
+        this.feedback('Repariert!', '#2e7d32', 192);
         this.time.delayedCall(600, () => this.finish({ quality: clamp(1 - this.mistakes * 0.2, 0, 1) }));
         return;
       }
@@ -246,7 +253,7 @@ class CarRepairScene extends MiniScene {
     } else {
       this.mistakes++;
       Sfx.bad(this);
-      this.feedback('Zu fest! Schraube gebrochen – nochmal.', '#c62828', 380);
+      this.feedback('Zu fest! Schraube gebrochen – nochmal.', '#c62828', 192);
     }
   }
 
