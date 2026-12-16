@@ -35,7 +35,7 @@ const CFG = {
   frenchChance: 0.25,       // Anteil französischer Kunden
 
   // Grundlohn pro Auftrag (dazu kommt Trinkgeld)
-  pay: { pizza: 60, car: 230, door: 270 },
+  pay: { pizza: 90, car: 345, door: 405 },
 
   // Wie oft Aufträge vorkommen
   jobWeights: { pizza: 35, car: 22, door: 18, online: 25 },
@@ -62,13 +62,13 @@ const CUSTOMER_CAR_STYLES = ['sedan', 'sedan', 'suv', 'sedan', 'limo', 'sedan', 
 // Gegenstände für den Online-Verkauf.
 // titles[0] = guter Titel, titles[1] = mittel, titles[2] = schlecht
 const SELL_ITEMS = [
-  { key: 'lampe',   name: 'Alte Lampe',   min: 30,  max: 70,  color: 0xf2c14e, titles: ['Vintage-Lampe, top Zustand', 'Lampe', 'Ding mit Licht'] },
-  { key: 'velo',    name: 'Velo',         min: 180, max: 330, color: 0x3b82c4, titles: ['Velo, 21 Gänge, frisch geölt', 'velo zu verkaufen', 'Fahrzeug ohne Motor'] },
-  { key: 'zwerg',   name: 'Gartenzwerg',  min: 10,  max: 30,  color: 0xd64545, titles: ['Original Gartenzwerg, handbemalt', 'Zwerg', 'Kleiner Mann mit Mütze'] },
-  { key: 'gitarre', name: 'Gitarre',      min: 140, max: 260, color: 0xa0522d, titles: ['Akustikgitarre inkl. Tasche', 'Gitarre billig', 'Musik-Holzding'] },
-  { key: 'tv',      name: 'Fernseher',    min: 120, max: 240, color: 0x333344, titles: ['Flachbild-TV 40 Zoll, wie neu', 'TV', 'Kiste mit Bild'] },
-  { key: 'sessel',  name: 'Sessel',       min: 60,  max: 140,  color: 0x7a5c99, titles: ['Bequemer Lesesessel', 'Sessel gebraucht', 'Sitzmöbel (riecht etwas)'] },
-  { key: 'konsole', name: 'Spielkonsole', min: 170, max: 300, color: 0x222222, titles: ['Spielkonsole mit 2 Controllern', 'Konsole', 'Gamebox irgendwas'] },
+  { key: 'lampe',   name: 'Alte Lampe',   min: 45,  max: 105,  color: 0xf2c14e, titles: ['Vintage-Lampe, top Zustand', 'Lampe', 'Ding mit Licht'] },
+  { key: 'velo',    name: 'Velo',         min: 270, max: 495, color: 0x3b82c4, titles: ['Velo, 21 Gänge, frisch geölt', 'velo zu verkaufen', 'Fahrzeug ohne Motor'] },
+  { key: 'zwerg',   name: 'Gartenzwerg',  min: 15,  max: 45,  color: 0xd64545, titles: ['Original Gartenzwerg, handbemalt', 'Zwerg', 'Kleiner Mann mit Mütze'] },
+  { key: 'gitarre', name: 'Gitarre',      min: 210, max: 390, color: 0xa0522d, titles: ['Akustikgitarre inkl. Tasche', 'Gitarre billig', 'Musik-Holzding'] },
+  { key: 'tv',      name: 'Fernseher',    min: 180, max: 360, color: 0x333344, titles: ['Flachbild-TV 40 Zoll, wie neu', 'TV', 'Kiste mit Bild'] },
+  { key: 'sessel',  name: 'Sessel',       min: 90,  max: 210,  color: 0x7a5c99, titles: ['Bequemer Lesesessel', 'Sessel gebraucht', 'Sitzmöbel (riecht etwas)'] },
+  { key: 'konsole', name: 'Spielkonsole', min: 255, max: 450, color: 0x222222, titles: ['Spielkonsole mit 2 Controllern', 'Konsole', 'Gamebox irgendwas'] },
 ];
 
 const BUYER_NAMES = ['Anna', 'Marco', 'Sabine', 'Luca', 'Petra', 'Reto', 'Mehmet', 'Nina', 'Jonas', 'Elif'];
