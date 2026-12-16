@@ -51,6 +51,11 @@ class BootScene extends Phaser.Scene {
     tex('ic_star_off', 32, 32, (ctx) => Art.icons.star(ctx, false));
     tex('ic_tool', 28, 28, (ctx) => Art.icons.tool(ctx));
     tex('ic_anger', 20, 20, (ctx) => Art.icons.anger(ctx));
+    tex('ic_swiss', 16, 16, (ctx) => {
+      Art.rr(ctx, 1, 1, 14, 14, 2.5, '#d52b1e', OUTLINE, 0.8);
+      Art.rr(ctx, 6.6, 3.6, 2.8, 8.8, 0.4, '#ffffff');
+      Art.rr(ctx, 3.6, 6.6, 8.8, 2.8, 0.4, '#ffffff');
+    });
     tex('ic_shark', 20, 16, (ctx) => {
       ctx.beginPath(); ctx.moveTo(4, 12); ctx.quadraticCurveTo(9, 9, 10, 1.5); ctx.quadraticCurveTo(13, 8, 17, 12); ctx.closePath();
       Art.paint(ctx, '#78909c', OUTLINE, 0.9);

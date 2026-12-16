@@ -161,6 +161,24 @@ const REGULARS = {
       online: 'Verkauf das für mich – aber zum besten Preis!',
     },
   },
+  boesch: {
+    name: 'Bösch', color: '#c62828', icon: 'ic_swiss',
+    visits: [[40, 100], [150, 210]],
+    patience: 1.1,
+    pay: 1.5, payText: 'Bösch rundet grosszügig auf!',
+    jobs: { online: 0.5, pizza: 0.3 },
+    toast: 'Bösch ist da!',
+    hello: ['Hoi Ivan!', 'Sali Ivan, alles klar?', 'Ivan! Wie lauft s Gschäft?'],
+    happy: ['Merci vielmal, Ivan!', 'Top, bis morn!', 'Super gmacht!'],
+    angry: ['Ivan, hopp, hopp!', 'Das goht jo ewig!'],
+    lux: ['Wow Ivan, du bisch jo en Star!', 'Schöni Uhr, Ivan!', 'Mit dem Outfit bisch de Chef!'],
+    accept: {
+      online: 'Chasch das für mich online verchaufe?',
+      pizza: 'E Pizza bitte, ich ha Hunger!',
+      car: 'Mis Auto macht komischi Grüsch…',
+      door: 'Mini Tür klemmt scho wieder!',
+    },
+  },
 };
 
 const LUX_COMMENTS = [

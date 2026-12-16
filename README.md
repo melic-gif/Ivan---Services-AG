@@ -44,6 +44,8 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
     hat mehr Geduld und gibt 50 % Trinkgeld obendrauf.
   - **Daniele der Immobilienhai** kommt einmal am Tag, bringt meist Tür-Aufträge für seine
     Mietwohnungen (oder sein Auto), zahlt **doppelt** – aber Zeit ist Geld: wenig Geduld!
+  - **Bösch** kommt zweimal am Tag, redet Schweizerdeutsch («Hoi Ivan!»), bringt meist
+    Sachen zum Online-Verkaufen oder bestellt Pizza und rundet grosszügig auf (+50 %).
   - Neue Stammkunden: in `src/data.js` bei `REGULARS` eintragen und das Aussehen in
     `src/art.js` bei `CUSTOMER_SPECS` mit `special: '<name>'` hinzufügen.
 - Die Zeit läuft immer weiter – auch während der Minispiele.

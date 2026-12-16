@@ -473,6 +473,11 @@ const Art = {
 
     // Nase
     Art.ell(ctx, 16, 14.3, 1.3, 1, skinDark);
+    // leichter Bartschatten über der Lippe und am Kinn
+    if (s.stubble) {
+      Art.ell(ctx, 16, 15.9, 2.8, 0.7, 'rgba(70,50,40,0.1)');
+      Art.ell(ctx, 16, 20.3, 2.1, 1, 'rgba(70,50,40,0.07)');
+    }
     // Kinnbart mit Schnurrbart (grau meliert) und Stoppeln
     if (s.goatee) {
       ctx.fillStyle = 'rgba(90,90,90,0.18)';
@@ -531,8 +536,9 @@ const Art = {
       Art.line(ctx, 10.8, 8.6, 14.3, 10.2, browC, 1.2);
       Art.line(ctx, 21.2, 8.6, 17.7, 10.2, browC, 1.2);
     } else {
-      Art.line(ctx, 11, 9.7, 14.2, 9.3, browC, s.ivanFace ? 1.35 : 1);
-      Art.line(ctx, 17.8, 9.3, 21, 9.7, browC, s.ivanFace ? 1.35 : 1);
+      const bw = s.ivanFace || s.thickBrows ? 1.4 : 1;
+      Art.line(ctx, 11, 9.7, 14.2, 9.3, browC, bw);
+      Art.line(ctx, 17.8, 9.3, 21, 9.7, browC, bw);
     }
     // Wimpern
     if (s.lashes && mood !== 'angry') {
@@ -668,6 +674,33 @@ const Art = {
       case 'beret':
         crown(8.6, 11.4);
         break;
+      case 'swept': {
+        const top = () => {
+          ctx.moveTo(7.6, 11.2);
+          ctx.quadraticCurveTo(6.6, 5.4, 10, 2.8);
+          ctx.quadraticCurveTo(13.4, 0.4, 18.4, 1.2);
+          ctx.quadraticCurveTo(23.4, 2, 24.6, 6.4);
+          ctx.quadraticCurveTo(25, 9, 24.4, 11.2);
+        };
+        ctx.beginPath();
+        top();
+        ctx.quadraticCurveTo(23.2, 7.8, 20.6, 7.2);
+        ctx.quadraticCurveTo(17.4, 6.6, 14.6, 7.4);
+        ctx.quadraticCurveTo(10.2, 6.2, 7.6, 11.2);
+        ctx.closePath();
+        const gr = ctx.createLinearGradient(0, 1, 0, 10);
+        gr.addColorStop(0, h.light || Art.shade(c, 0.25)); gr.addColorStop(0.5, c); gr.addColorStop(1, Art.shade(c, -0.2));
+        ctx.fillStyle = gr; ctx.fill();
+        ctx.beginPath(); top(); Art.paint(ctx, null, OUTLINE, 0.8);
+        // Welle/Volumen vorne links, Strähnen nach hinten
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.55;
+        [[9.6, 7.4, 10.4, 3.4, 14.6, 2.2], [12.4, 6.6, 14, 3.6, 18.6, 2.6], [15.6, 6.4, 18.6, 4.2, 22.4, 4.4]].forEach(([x1, y1, cx, cy, x2, y2]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+        });
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(8.6, 8.6); ctx.quadraticCurveTo(9, 5, 11.8, 3.6); ctx.stroke();
+        break;
+      }
       case 'slick': {
         crown(6.6, 10.4);
         // Locken oben/hinten
@@ -1037,6 +1070,9 @@ const CUSTOMER_SPECS = [
 // Daniele der Immobilienhai (Stammkunde, nach Foto): graue Locken, Hornbrille, Kinnbart, Rollkragen
 CUSTOMER_SPECS.push({ special: 'daniele', skin: '#d9a57c', hair: { style: 'slick', color: '#4a4a4a', light: '#a8a8a8' }, brow: '#3a3a3a',
   glasses: 'horn', goatee: '#a9a6a2', shirt: '#1f2a44', turtleneck: true, handsInPockets: true, pants: '#c8ad8a', shoes: '#f5f5f5' });
+// Bösch (Stammkunde, nach Foto): dunkle, nach hinten gekämmte Haare, kräftige Brauen, Jacke über weissem Hemd
+CUSTOMER_SPECS.push({ special: 'boesch', skin: '#e9bf9a', hair: { style: 'swept', color: '#3b2a20', light: '#6b4e3a' }, brow: '#2b1d14',
+  thickBrows: true, stubble: true, lips: '#a5595b', shirt: '#ffffff', jacket: '#1e2533', pants: '#34495e', shoes: '#4e342e' });
 const AXEL_INDEX = CUSTOMER_SPECS.findIndex((x) => x.special === 'axel');
 
 // ------------------------------------------------------------
