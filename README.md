@@ -41,6 +41,14 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   sie am Arbeitstisch ab.
 - **Verbrannt?** Eine verbrannte Pizza verschwindet nach 2 Sekunden aus dem Ofen – und mit
   ihr der Auftrag: Der Kunde geht wütend nach Hause.
+- **Tagesaufgaben:** Jeden Morgen gibt es 3 zufällige Aufgaben – jede geschaffte bringt
+  **4'000 Fr.** Oben rechts bei «Aufgaben» siehst du den Fortschritt (antippen = Liste).
+  Mögliche Aufgaben: keine Pizza anbrennen lassen, kein Kunde geht wütend, X Pizzas
+  ausliefern, X Pizzas perfekt aus dem Ofen holen (bevor es piepst), X Autos reparieren,
+  X Türen einbauen, X Sachen online verkaufen, X zufriedene Kunden hintereinander,
+  Alleskönner (jede Arbeit mind. 1×), einen Tagesumsatz erreichen, Stammkunden
+  glücklich machen, Franzosen bedienen, alle dreckigen Parkplätze putzen.
+  Zähl-Aufgaben zahlen sofort aus, «keine …»-Aufgaben am Feierabend.
 - Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
   Bonjour!
 - **Stammkunden** (mit ★ und Namensschild):
@@ -99,6 +107,8 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.spawnStart` / `spawnMin` – wie oft neue Kunden kommen
 - `CFG.frenchChance` – Anteil französischer Kunden (0.25 = jeder vierte)
 - `CFG.parkPrice`, `parkRent`, `parkCleanEvery` – Parkplatz-Preis, Miete pro Tag, wie oft putzen
+- `TASK_REWARD` – Belohnung pro Tagesaufgabe; `DAILY_TASKS` – Liste aller Tagesaufgaben
+  (neue Aufgabe = neuer Eintrag mit Text, Ziel `n(tag)` und Zähler `prog(stats)`)
 - `WATCHES`, `CLOTHES` und `CARS` – Uhren, Kleider und Autos in den Shops
 
 ### Aussehen der Figuren ändern

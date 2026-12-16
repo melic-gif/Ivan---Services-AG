@@ -106,6 +106,12 @@ class PathGrid {
 class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
+  init(data) {
+    // noIntro: ohne Aufgaben-Fenster am Tagesanfang (für Tests)
+    this.noIntro = !!(data && data.noIntro);
+    if (data) delete data.noIntro;
+  }
+
   create() {
     UI.cam(this);
     this.sv = Save.data;
@@ -127,7 +133,10 @@ class GameScene extends Phaser.Scene {
     this.unlisted = [];
     this.listings = [];
     this.messages = [];
-    this.stats = { earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 } };
+    this.stats = {
+      earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 },
+      perfect: 0, streak: 0, bestStreak: 0, regServed: 0, frenchServed: 0, cleaned: 0, taskBonus: 0, tasksDone: 0,
+    };
     this.spawnIn = 2;
     // Stammkunden (Axel, Daniele …) kommen zu festen Zeiten vorbei
     this.regularVisits = [];
@@ -155,6 +164,8 @@ class GameScene extends Phaser.Scene {
       if (p.dirty) dirtyParks++;
     });
     Save.save();
+    this.dirtyAtStart = dirtyParks;
+    this.setupTasks();
 
     this.grid = new PathGrid(BLOCKERS);
     this.buildWorld();
@@ -168,6 +179,17 @@ class GameScene extends Phaser.Scene {
     this.events.on('resume', onRes);
     this.events.once('shutdown', () => this.events.off('resume', onRes));
     this.toast(`Tag ${this.day} – der Laden ist offen!`);
+
+    this.updateOven(0);
+    this.updateHUD();
+
+    // Am Tagesanfang die Tagesaufgaben zeigen (Spiel wartet solange)
+    if (!this.noIntro) {
+      this.events.once('create', () => {
+        this.scene.pause();
+        this.scene.launch('Tasks', { intro: true });
+      });
+    }
   }
 
   // ============================================================
@@ -343,7 +365,7 @@ class GameScene extends Phaser.Scene {
     g.fillStyle(0x1f2430, 1); g.fillRect(0, 0, GAME_W, 46);
     g.fillStyle(0xe0b23a, 1); g.fillRect(0, 45, GAME_W, 2);
     const chip = (x, w) => { g.fillStyle(0x2c3240, 1); g.fillRoundedRect(x, 6, w, 34, 10); };
-    chip(52, 64); chip(124, 120); chip(252, 182); chip(442, 108); chip(558, 110); chip(676, 152);
+    chip(52, 64); chip(124, 120); chip(252, 182); chip(442, 108); chip(558, 110); chip(676, 44);
 
     // Ivans Gesicht
     g.fillStyle(0xe0b23a, 1); g.fillCircle(25, 23, 19);
@@ -377,9 +399,26 @@ class GameScene extends Phaser.Scene {
     this.actBtn = UI.button(this, 613, 23, 108, 32, 'Hände frei', () => this.quickAction(), { color: 0x2c3240, size: 12, textColor: '#b0bec5' }).setDepth(D + 1);
     this.actState = 'free';
 
-    this.hudWatchIcon = UI.img(this, 694, 23, 'ic_watch', 0.85).setDepth(D);
-    this.hudWatch = UI.text(this, 708, 15, '', 11, '#e0b23a', { fontStyle: 'bold' }).setDepth(D);
+    this.hudWatchIcon = UI.img(this, 698, 23, 'ic_watch', 0.95).setDepth(D);
     this.refreshHudWatch();
+
+    // Tagesaufgaben: antippen = Liste öffnen
+    const tb = this.add.container(808, 23).setDepth(D + 1);
+    const tbg = this.add.graphics();
+    const drawTb = (hover) => {
+      tbg.clear();
+      tbg.fillStyle(hover ? 0x3a4254 : 0x2c3240, 1).fillRoundedRect(-80, -17, 160, 34, 10);
+      tbg.lineStyle(1.5, 0xe0b23a, 0.8).strokeRoundedRect(-80, -17, 160, 34, 10);
+    };
+    drawTb(false);
+    this.hudTaskDots = this.add.graphics();
+    tb.add([tbg, UI.img(this, -64, 0, 'ic_list', 0.9), UI.text(this, -50, -8, 'Aufgaben', 13, '#ffd166', { fontStyle: 'bold' }), this.hudTaskDots]);
+    tb.setSize(160, 34).setInteractive({ useHandCursor: true })
+      .on('pointerover', () => drawTb(true)).on('pointerout', () => drawTb(false))
+      .on('pointerdown', (p, lx, ly, ev) => { if (ev) ev.stopPropagation(); Sfx.click(this); this.openTasks(); });
+    this.hudTaskBtn = tb;
+    this.taskDotKey = '';
+    this.refreshTaskDots();
 
     this.pauseBtn = UI.button(this, 922, 23, 52, 32, 'II', () => this.openPause(), { color: 0x90a4ae, size: 15 }).setDepth(D + 1);
 
@@ -391,7 +430,6 @@ class GameScene extends Phaser.Scene {
   refreshHudWatch() {
     const w = WATCHES.find((x) => x.key === this.sv.watch);
     this.hudWatchIcon.setTexture(w ? 'wicon_' + w.key : 'ic_watch').setAlpha(w ? 1 : 0.3);
-    this.hudWatch.setText(w ? w.name : 'keine Uhr').setColor(w ? '#e0b23a' : '#78909c');
   }
 
   toast(msg) {
@@ -865,6 +903,10 @@ class GameScene extends Phaser.Scene {
     this.earn(amount);
     this.stats.happy++;
     this.stats.served[o.type]++;
+    this.stats.streak++;
+    this.stats.bestStreak = Math.max(this.stats.bestStreak, this.stats.streak);
+    if (o.reg) this.stats.regServed++;
+    if (o.french) this.stats.frenchServed++;
     const i = this.orders.indexOf(o);
     if (i >= 0) this.orders.splice(i, 1);
     UI.floatText(this, x, y, '+' + fmtMoney(amount), '#ffe066', 18);
@@ -873,6 +915,7 @@ class GameScene extends Phaser.Scene {
 
   failOrder(o, sayPizza) {
     this.stats.angry++;
+    this.stats.streak = 0;
     Sfx.bad(this);
     const st = o.state;
     if (st === 'queue') {
@@ -982,7 +1025,11 @@ class GameScene extends Phaser.Scene {
         const old = this.oven[s];
         if (old.burnt) { this.discardBurnt(s); msg = 'Verbrannte Pizza raus, neue rein!'; }
         else if (old.order.state === 'cancelled') msg = 'Neue Pizza rein (die alte wollte niemand mehr).';
-        else { takeOut = old.order; msg = 'Getauscht: fertige Pizza raus, neue rein – jetzt abgeben!'; }
+        else {
+          takeOut = old.order;
+          if (old.t < CFG.bakeWarn) this.stats.perfect++;
+          msg = 'Getauscht: fertige Pizza raus, neue rein – jetzt abgeben!';
+        }
       }
       this.oven[s] = { order: this.carry.order, t: 0, burnt: false };
       this.carry.order.state = 'baking';
@@ -1001,12 +1048,14 @@ class GameScene extends Phaser.Scene {
     });
     if (best >= 0) {
       const o = this.oven[best].order;
+      const perfect = this.oven[best].t < CFG.bakeWarn;
       this.oven[best] = null;
       if (o.state === 'cancelled') return this.toast('Der Kunde ist schon weg – Ivan isst die Pizza selbst.');
       o.state = 'ready';
       this.setCarry({ type: 'baked', order: o });
+      if (perfect) this.stats.perfect++;
       Sfx.ok(this);
-      return this.toast('Perfekt gebacken! Jetzt an der Theke abgeben.');
+      return this.toast(perfect ? 'Perfekt gebacken! Jetzt an der Theke abgeben.' : 'Knapp! Schnell an der Theke abgeben.');
     }
     const bi = this.oven.findIndex((sl) => sl && sl.burnt);
     if (bi >= 0) { this.discardBurnt(bi); return this.toast('Verbrannte Pizza entsorgt.'); }
@@ -1267,6 +1316,7 @@ class GameScene extends Phaser.Scene {
       this.openMini('CleanSpot', null, { carIdx: p.car }, () => {
         p.dirty = false;
         p.cleanDay = this.day;
+        this.stats.cleaned++;
         p.every = randInt(CFG.parkCleanEvery[0], CFG.parkCleanEvery[1]);
         Save.save();
         this.refreshPark(i);
@@ -1452,6 +1502,7 @@ class GameScene extends Phaser.Scene {
     this.updateOven(dt);
     this.updateListings(dt);
     this.updateTraffic(dt);
+    this.updateTasks();
     this.updateHUD();
   }
 
@@ -1470,6 +1521,7 @@ class GameScene extends Phaser.Scene {
     this.sv.parking.forEach((p) => { if (!p) return; owned++; if (p.dirty) dirtyN++; else rent += CFG.parkRent; });
     if (rent) this.earn(rent);
     this.stats.parkRent = rent; this.stats.parkDirty = dirtyN; this.stats.parkOwned = owned;
+    this.finishTasks();
 
     const sv = this.sv;
     sv.bestDay = Math.max(sv.bestDay, this.stats.earned);
@@ -1483,6 +1535,106 @@ class GameScene extends Phaser.Scene {
       .setOrigin(0.5).setDepth(20001);
     Sfx.done(this);
     this.time.delayedCall(1600, () => this.scene.start('Summary', { day: finishedDay, stats: this.stats }));
+  }
+
+  // ============================================================
+  //  Tagesaufgaben
+  // ============================================================
+  setupTasks() {
+    const ok = DAILY_TASKS.filter((t) => !t.cond || t.cond(this));
+    const chosen = [];
+    // Am ersten Tag ist «keine Pizza anbrennen» immer dabei
+    if (this.day === 1) chosen.push(ok.find((t) => t.key === 'noBurn'));
+    for (const t of shuffle(ok)) {
+      if (chosen.length >= 3) break;
+      if (chosen.includes(t) || (t.group && chosen.some((c) => c.group === t.group))) continue;
+      if (t.kind === 'clean' && chosen.some((c) => c.kind === 'clean')) continue;
+      chosen.push(t);
+    }
+    this.tasks = chosen.map((def) => ({ def, n: def.n(this.day, this), val: 0, state: 'open' }));
+  }
+
+  updateTasks() {
+    for (const tk of this.tasks) {
+      if (tk.state === 'done' || tk.state === 'failed') continue;
+      tk.val = Math.min(tk.n, Math.max(0, tk.def.prog(this.stats)));
+      if (tk.def.kind === 'clean') {
+        if (tk.def.fail(this.stats)) this.taskFailed(tk, tk.def.failText);
+        else tk.state = tk.val >= tk.n ? 'holding' : 'open';
+      } else if (tk.val >= tk.n) this.taskDone(tk);
+    }
+    this.refreshTaskDots();
+  }
+
+  taskDone(tk, quiet) {
+    tk.state = 'done';
+    this.stats.taskBonus += TASK_REWARD;
+    this.stats.tasksDone++;
+    this.earn(TASK_REWARD);
+    if (quiet) return;
+    Sfx.done(this);
+    this.time.delayedCall(250, () => Sfx.cash(this));
+    this.taskBanner('Tagesaufgabe geschafft!', taskText(tk), '+' + fmtMoney(TASK_REWARD));
+    UI.floatText(this, this.feet.x, this.feet.y - 80, '+' + fmtMoney(TASK_REWARD), '#ffe066', 20);
+  }
+
+  taskFailed(tk, why) {
+    tk.state = 'failed';
+    if (!this.ended) this.toast(`Tagesaufgabe verpasst – ${why || taskText(tk)}.`);
+  }
+
+  // Feierabend: «clean»-Aufgaben abrechnen, nicht erreichte Ziele als verpasst markieren
+  finishTasks() {
+    this.updateTasks();
+    for (const tk of this.tasks) {
+      if (tk.state === 'holding') this.taskDone(tk, true);
+      else if (tk.state === 'open') tk.state = 'failed';
+    }
+    this.refreshTaskDots();
+    this.stats.tasks = this.tasks.map((tk) => ({ text: taskText(tk), state: tk.state }));
+  }
+
+  refreshTaskDots() {
+    if (!this.hudTaskDots) return;
+    const key = this.tasks.map((t) => t.state + t.val).join('|');
+    if (key === this.taskDotKey) return;
+    const before = this.taskDotKey;
+    this.taskDotKey = key;
+    const g = this.hudTaskDots;
+    g.clear();
+    this.tasks.forEach((tk, i) => UI.taskDot(g, 26 + i * 19, 0, 7.5, tk));
+    if (before && this.tasks.some((t) => t.state === 'done' && !before.includes(t.state))) {
+      this.tweens.add({ targets: this.hudTaskBtn, scale: 1.12, duration: 160, yoyo: true, repeat: 2 });
+    }
+  }
+
+  taskBanner(title, sub, reward) {
+    if (this.banner) this.banner.destroy();
+    const c = this.add.container(GAME_W / 2, 112).setDepth(9600);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.3).fillRoundedRect(-212, -30, 428, 66, 16);
+    g.fillStyle(0xffd166, 1).fillRoundedRect(-214, -34, 428, 66, 16);
+    g.fillStyle(0xffffff, 0.35).fillRoundedRect(-206, -30, 412, 8, 4);
+    g.lineStyle(3, 0x3b2b22, 0.9).strokeRoundedRect(-214, -34, 428, 66, 16);
+    c.add(g);
+    c.add(UI.img(this, -184, -2, 'ic_star', 1.1));
+    c.add(UI.text(this, -158, -26, title, 20, '#3b2b22', { fontStyle: '700' }));
+    c.add(UI.text(this, -158, 2, sub, 13, '#5d4037', { fontStyle: '500', wordWrap: { width: 260 } }));
+    c.add(UI.text(this, 200, -16, reward, 22, '#2e7d32', { fontStyle: '700', stroke: '#ffffff', strokeThickness: 4 }).setOrigin(1, 0));
+    c.setScale(0.3).setAlpha(0);
+    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: c, alpha: 0, y: 96, delay: 2900, duration: 500, onComplete: () => c.destroy() });
+    for (let k = 0; k < 12; k++) {
+      const sp = UI.img(this, GAME_W / 2 + rand(-210, 210), 112 + rand(-30, 30), 'sparkle', rand(0.7, 1.3)).setDepth(9601).setAlpha(0);
+      this.tweens.add({ targets: sp, alpha: 1, angle: 180, y: sp.y - rand(10, 30), duration: 500, delay: 150 + k * 70, yoyo: true, onComplete: () => sp.destroy() });
+    }
+    this.banner = c;
+  }
+
+  openTasks() {
+    if (this.busy || this.ended) return;
+    this.scene.pause();
+    this.scene.launch('Tasks', { intro: false });
   }
 
   openPause() {

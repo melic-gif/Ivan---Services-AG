@@ -62,6 +62,7 @@ class HelpScene extends Phaser.Scene {
       '• Pizza in der Hand? Oben auf «In den Ofen» bzw. «Abgeben» tippen – Ivan bringt sie hin.',
       '• Ofen voll? Fertige Pizza wird getauscht, sonst wartet die neue am Ofen und rutscht selbst rein.',
       '• Verbrannt? Nach 2 Sekunden ist die Pizza weg – und der Kunde geht wütend.',
+      `• Tagesaufgaben: jeden Tag 3 Aufgaben (oben rechts) – jede geschaffte bringt ${fmtMoney(TASK_REWARD)}!`,
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
       '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!), Bösch und Barbara.',
@@ -105,19 +106,25 @@ class SummaryScene extends Phaser.Scene {
       ['Autos repariert', s.served.car],
       ['Türen eingebaut', s.served.door],
       ['Online verkauft', s.served.online],
-      ['Zufriedene Kunden', s.happy],
-      ['Verärgerte Kunden', s.angry],
+      ['Kunden zufrieden / verärgert', `${s.happy} / ${s.angry}`],
       ['Verbrannte Pizzas', s.burnt],
       ['Unerledigt', s.open],
     ];
+    if (s.tasks) rows.push([`Tagesaufgaben geschafft: ${s.tasksDone} von ${s.tasks.length}`, '+' + fmtMoney(s.tasksDone * TASK_REWARD)]);
     if (s.lateSales > 0) rows.push(['Nach Feierabend verkauft', fmtMoney(s.lateSales)]);
     if (s.parkOwned) rows.push([`Parkplatz-Miete (${s.parkOwned - s.parkDirty}/${s.parkOwned} sauber)`, fmtMoney(s.parkRent)]);
     if (s.parkDirty) rows.push(['Dreckige Parkplätze – keine Miete!', s.parkDirty]);
     const step = rows.length > 9 ? 20 : 24;
     rows.forEach(([k, v], i) => {
       const warn = String(k).startsWith('Dreckige');
-      UI.text(this, 250, 166 + i * step, k, step < 24 ? 15.5 : 17, warn ? '#c62828' : '#333333');
-      UI.text(this, 710, 166 + i * step, String(v), step < 24 ? 15.5 : 17, warn ? '#c62828' : '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
+      const task = String(k).startsWith('Tagesaufgaben');
+      const good = task && s.tasksDone > 0;
+      UI.text(this, 250, 166 + i * step, k, step < 24 ? 15.5 : 17, warn ? '#c62828' : task ? '#1d1d1d' : '#333333', task ? { fontStyle: 'bold' } : {});
+      UI.text(this, 710, 166 + i * step, String(v), step < 24 ? 15.5 : 17, warn ? '#c62828' : good ? '#2e7d32' : '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
+      if (task) {
+        const g = this.add.graphics();
+        s.tasks.forEach((t, j) => UI.taskDot(g, 568 + j * 20, 166 + i * step + (step < 24 ? 10 : 11), 7.5, { state: t.state, val: 0, n: 1 }));
+      }
     });
     const yEnd = 166 + rows.length * step + 6;
     UI.text(this, 250, yEnd, 'Verdient heute', 20, '#1d1d1d', { fontStyle: 'bold' });
@@ -291,6 +298,66 @@ class PauseScene extends Phaser.Scene {
   }
 
   resumeGame() {
+    this.scene.stop();
+    this.scene.resume('Game');
+  }
+}
+
+// Tagesaufgaben – am Tagesanfang und über den «Aufgaben»-Knopf (Spiel ist solange pausiert)
+class TasksScene extends Phaser.Scene {
+  constructor() { super('Tasks'); }
+  init(d) { this.intro = !!(d && d.intro); this.closing = false; }
+
+  create() {
+    UI.cam(this);
+    const game = this.scene.get('Game');
+    const tasks = game.tasks || [];
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.6).setOrigin(0).setInteractive();
+    UI.panel(this, 190, 46, 580, 448);
+    const title = UI.text(this, 496, 62, this.intro ? `Tag ${game.day} – deine Tagesaufgaben` : 'Tagesaufgaben', 27, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    UI.img(this, 496 - title.width / 2 - 24, 80, 'ic_list', 1.5);
+    UI.text(this, 480, 98, `Jede geschaffte Aufgabe bringt ${fmtMoney(TASK_REWARD)}!`, 16, '#2e7d32', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+
+    tasks.forEach((tk, i) => {
+      const y = 134 + i * 92;
+      const g = this.add.graphics();
+      const bg = tk.state === 'done' ? 0xe8f5e9 : tk.state === 'failed' ? 0xffebee : 0xffffff;
+      g.fillStyle(bg, 0.9).fillRoundedRect(214, y, 532, 80, 12);
+      g.lineStyle(2, tk.state === 'done' ? 0x66bb6a : tk.state === 'failed' ? 0xe57373 : 0xd7ccc8, 1).strokeRoundedRect(214, y, 532, 80, 12);
+      g.fillStyle(0xf5e6c8, 1).fillCircle(252, y + 40, 24);
+      UI.img(this, 252, y + 40, tk.def.icon, 1.25);
+      UI.text(this, 288, y + 10, taskText(tk), 17, '#1d1d1d', { fontStyle: 'bold', wordWrap: { width: 300 } });
+
+      const clean = tk.def.kind === 'clean';
+      const prog = tk.def.money ? `${fmtMoney(tk.val)} / ${fmtMoney(tk.n)}` : `${tk.val} / ${tk.n}`;
+      const barY = y + 62;
+      const bar = UI.bar(this, 288, barY, 190, 10);
+      bar.set(tk.n ? tk.val / tk.n : 0, tk.state === 'failed' ? 0xbdbdbd : tk.state === 'done' || tk.state === 'holding' ? 0x66bb6a : 0xffb300);
+      UI.text(this, 486, barY - 8, clean ? `${tk.def.need}: ${prog}` : prog, 12.5, '#5d4037', { fontStyle: 'bold' });
+
+      const dot = this.add.graphics();
+      UI.taskDot(dot, 712, y + 28, 13, tk);
+      let st, col;
+      if (tk.state === 'done') { st = 'Geschafft!'; col = '#2e7d32'; }
+      else if (tk.state === 'failed') { st = 'Verpasst'; col = '#c62828'; }
+      else if (tk.state === 'holding') { st = 'Bis 18:00\ndurchhalten!'; col = '#558b2f'; }
+      else { st = '+' + fmtMoney(TASK_REWARD); col = '#b8860b'; }
+      UI.text(this, 712, y + 46, st, 12.5, col, { fontStyle: 'bold', align: 'center' }).setOrigin(0.5, 0);
+    });
+
+    const hint = this.intro
+      ? 'Den Fortschritt siehst du jederzeit oben rechts bei «Aufgaben».'
+      : 'Die Zeit ist angehalten, solange diese Liste offen ist.';
+    UI.text(this, 480, 412, hint, 13, '#6d4c41', { fontStyle: 'italic' }).setOrigin(0.5, 0);
+    UI.button(this, 480, 458, 220, 46, this.intro ? "Los geht's!" : 'Weiter', () => this.close(), { color: 0x81c784, size: 20 });
+    this.input.keyboard.on('keydown-ESC', () => this.close());
+    this.input.keyboard.on('keydown-ENTER', () => this.close());
+    this.input.keyboard.on('keydown-SPACE', () => this.close());
+  }
+
+  close() {
+    if (this.closing) return;
+    this.closing = true;
     this.scene.stop();
     this.scene.resume('Game');
   }

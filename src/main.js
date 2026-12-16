@@ -11,7 +11,7 @@ const config = {
   scene: [
     BootScene, MenuScene, GameScene,
     PizzaPrepScene, CarRepairScene, DoorInstallScene, LaptopScene, CleanSpotScene,
-    SummaryScene, ShopScene, PauseScene, ConfirmScene, HelpScene,
+    SummaryScene, ShopScene, PauseScene, ConfirmScene, HelpScene, TasksScene,
   ],
 };
 

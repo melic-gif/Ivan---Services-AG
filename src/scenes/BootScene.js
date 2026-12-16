@@ -63,6 +63,26 @@ class BootScene extends Phaser.Scene {
       Art.ell(ctx, 9, 9, 2.6, 2.6, '#fdd835', '#9e8a1a', 0.5);
       [[8, 8], [10, 8.6], [8.8, 10.2]].forEach(([x, y]) => Art.ell(ctx, x, y, 0.5, 0.5, '#c79a00'));
     });
+    tex('ic_fr', 20, 16, (ctx) => {
+      Art.rr(ctx, 1, 2, 18, 12, 2, '#ffffff', OUTLINE, 0.8);
+      Art.rr(ctx, 1.6, 2.6, 5.6, 10.8, 1.2, '#0055a4');
+      Art.rr(ctx, 12.8, 2.6, 5.6, 10.8, 1.2, '#ef4135');
+    });
+    tex('ic_heart', 22, 20, (ctx) => {
+      ctx.beginPath(); ctx.moveTo(11, 18);
+      ctx.bezierCurveTo(2, 12, 0.5, 6, 4, 3); ctx.bezierCurveTo(7, 0.5, 10, 2, 11, 5);
+      ctx.bezierCurveTo(12, 2, 15, 0.5, 18, 3); ctx.bezierCurveTo(21.5, 6, 20, 12, 11, 18); ctx.closePath();
+      Art.paint(ctx, '#ef5350', OUTLINE, 1);
+      Art.ell(ctx, 6.5, 6, 2, 1.4, 'rgba(255,255,255,0.55)');
+    });
+    tex('ic_list', 22, 26, (ctx) => {
+      Art.rr(ctx, 2, 3, 18, 22, 3, '#f5e6c8', OUTLINE, 1);
+      Art.rr(ctx, 7, 1, 8, 5, 1.5, '#8d6e63', OUTLINE, 0.8);
+      [10, 15, 20].forEach((y) => {
+        Art.rr(ctx, 5, y - 1.5, 3, 3, 0.6, '#66bb6a');
+        Art.line(ctx, 10, y, 17, y, '#6d4c41', 1.4);
+      });
+    });
     tex('ic_swiss', 16, 16, (ctx) => {
       Art.rr(ctx, 1, 1, 14, 14, 2.5, '#d52b1e', OUTLINE, 0.8);
       Art.rr(ctx, 6.6, 3.6, 2.8, 8.8, 0.4, '#ffffff');

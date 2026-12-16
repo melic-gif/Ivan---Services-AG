@@ -109,6 +109,31 @@ const UI = {
     };
   },
 
+  // Status-Punkt einer Tagesaufgabe: Ring mit Fortschritt, grün mit Haken, rot mit X
+  taskDot(g, x, y, r, tk) {
+    const p = tk.n ? clamp(tk.val / tk.n, 0, 1) : 0;
+    if (tk.state === 'done') {
+      g.fillStyle(0x43a047, 1).fillCircle(x, y, r);
+      g.lineStyle(r * 0.3, 0xffffff, 1).beginPath();
+      g.moveTo(x - r * 0.45, y + r * 0.02); g.lineTo(x - r * 0.1, y + r * 0.38); g.lineTo(x + r * 0.5, y - r * 0.36);
+      g.strokePath();
+    } else if (tk.state === 'failed') {
+      g.fillStyle(0xe53935, 1).fillCircle(x, y, r);
+      g.lineStyle(r * 0.28, 0xffffff, 1);
+      g.lineBetween(x - r * 0.38, y - r * 0.38, x + r * 0.38, y + r * 0.38);
+      g.lineBetween(x + r * 0.38, y - r * 0.38, x - r * 0.38, y + r * 0.38);
+    } else {
+      g.fillStyle(0x1f2430, 1).fillCircle(x, y, r);
+      g.lineStyle(r * 0.32, 0x546e7a, 1).strokeCircle(x, y, r * 0.7);
+      const fp = tk.state === 'holding' ? 1 : p;
+      if (fp > 0) {
+        g.lineStyle(r * 0.32, tk.state === 'holding' ? 0x9ccc65 : 0xffd166, 1).beginPath();
+        g.arc(x, y, r * 0.7, -Math.PI / 2, -Math.PI / 2 + fp * Math.PI * 2, false);
+        g.strokePath();
+      }
+    }
+  },
+
   floatText(scene, x, y, str, color = '#ffffff', size = 18) {
     const t = UI.text(scene, x, y, str, size, color, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 4 })
       .setOrigin(0.5).setDepth(9000);

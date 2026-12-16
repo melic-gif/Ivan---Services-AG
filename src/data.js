@@ -212,6 +212,53 @@ const LUX_COMMENTS = [
   'Mit der Uhr bist du sicher nie zu spät!',
 ];
 
+// ------------------------------------------------------------
+// Tagesaufgaben: jeden Tag 3 zufällige, jede geschaffte bringt TASK_REWARD
+//   count: geschafft, sobald der Zähler das Ziel erreicht (Geld sofort)
+//   clean: darf den ganzen Tag nicht passieren – Abrechnung am Feierabend
+//   n(day): Ziel, wird mit den Tagen etwas grösser
+//   group: aus einer Gruppe kommt pro Tag höchstens eine Aufgabe
+// ------------------------------------------------------------
+const TASK_REWARD = 4000;
+const DAILY_TASKS = [
+  { key: 'noBurn', kind: 'clean', icon: 'ic_burnt', group: 'ofen',
+    text: 'Keine Pizza anbrennen lassen', need: 'Pizzas ausliefern',
+    n: (d) => Math.min(6, 3 + Math.floor((d - 1) / 3)), prog: (s) => s.served.pizza,
+    fail: (s) => s.burnt > 0, failText: 'Eine Pizza ist verbrannt' },
+  { key: 'noAngry', kind: 'clean', icon: 'ic_anger', group: 'kunden',
+    text: 'Kein Kunde geht wütend nach Hause', need: 'zufriedene Kunden',
+    n: (d) => Math.min(10, 5 + Math.floor((d - 1) / 2)), prog: (s) => s.happy,
+    fail: (s) => s.angry > 0, failText: 'Ein Kunde ist wütend gegangen' },
+  { key: 'pizza', kind: 'count', icon: 'ic_pizza', group: 'pizza',
+    text: '{n} Pizzas ausliefern', n: (d) => Math.min(10, 5 + Math.floor((d - 1) / 2)), prog: (s) => s.served.pizza },
+  { key: 'perfect', kind: 'count', icon: 'ic_pizza', group: 'ofen',
+    text: '{n} Pizzas perfekt aus dem Ofen holen (bevor es piepst)', n: (d) => Math.min(6, 3 + Math.floor((d - 1) / 3)), prog: (s) => s.perfect },
+  { key: 'car', kind: 'count', icon: 'ic_car',
+    text: '{n} Autos reparieren', n: (d) => Math.min(5, 2 + Math.floor((d - 1) / 3)), prog: (s) => s.served.car },
+  { key: 'door', kind: 'count', icon: 'ic_door',
+    text: '{n} Türen einbauen', n: (d) => Math.min(4, 2 + Math.floor((d - 1) / 4)), prog: (s) => s.served.door },
+  { key: 'online', kind: 'count', icon: 'ic_laptop',
+    text: '{n} Sachen online verkaufen', n: (d) => (d < 4 ? 2 : 3), prog: (s) => s.served.online },
+  { key: 'streak', kind: 'count', icon: 'ic_heart', group: 'kunden',
+    text: '{n} zufriedene Kunden hintereinander (keiner wütend dazwischen)', n: (d) => Math.min(10, 5 + Math.floor((d - 1) / 2)), prog: (s) => s.bestStreak },
+  { key: 'allround', kind: 'count', icon: 'ic_tool',
+    text: 'Alleskönner: Pizza, Auto, Tür und Online je mind. 1×', n: () => 4,
+    prog: (s) => ['pizza', 'car', 'door', 'online'].filter((k) => s.served[k] > 0).length },
+  { key: 'earn', kind: 'count', icon: 'ic_coin', money: true,
+    text: 'Mit Aufträgen {n} verdienen', n: (d) => Math.min(6000, 2000 + (d - 1) * 250), prog: (s) => s.earned - s.taskBonus },
+  { key: 'regular', kind: 'count', icon: 'ic_star',
+    text: '{n} Stammkunden (★) glücklich machen', n: (d) => (d < 3 ? 2 : 3), prog: (s) => s.regServed },
+  { key: 'french', kind: 'count', icon: 'ic_fr',
+    text: '{n} Franzosen bedienen – Bonjour!', n: (d) => (d < 3 ? 2 : 3), prog: (s) => s.frenchServed },
+  { key: 'clean', kind: 'count', icon: 'ic_broom',
+    text: 'Alle dreckigen Parkplätze putzen', n: (d, g) => g.dirtyAtStart, prog: (s) => s.cleaned,
+    cond: (g) => g.dirtyAtStart > 0 },
+];
+
+function taskText(tk) {
+  return tk.def.text.replace('{n}', tk.def.money ? fmtMoney(tk.n) : tk.n);
+}
+
 // Geldformat wie in der Schweiz: 1'250 Fr.
 function fmtMoney(n) {
   const s = Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
