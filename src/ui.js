@@ -1,0 +1,99 @@
+// Kleine Helfer für Knöpfe, Texte, Balken
+const UI = {
+  text(scene, x, y, str, size = 16, color = '#222222', extra = {}) {
+    return scene.add.text(x, y, str, Object.assign({
+      fontFamily: FONT,
+      fontSize: size + 'px',
+      color,
+      resolution: 2,
+    }, extra));
+  },
+
+  // Knopf als Container. onClick wird beim Antippen/Klicken aufgerufen.
+  button(scene, x, y, w, h, label, onClick, opts = {}) {
+    const c = scene.add.container(x, y);
+    const color = opts.color !== undefined ? opts.color : 0xf4a261;
+    const textColor = opts.textColor || '#1d1d1d';
+    const g = scene.add.graphics();
+    const t = UI.text(scene, 0, 0, label, opts.size || 18, textColor, { fontStyle: 'bold', align: 'center' }).setOrigin(0.5);
+    c.add([g, t]);
+    if (opts.icon) {
+      const ic = scene.add.image(opts.iconX || 0, opts.iconY || 0, opts.icon);
+      if (opts.iconScale) ic.setScale(opts.iconScale);
+      c.add(ic);
+      c.icon = ic;
+    }
+    c.enabled = true;
+    c.baseColor = color;
+
+    const draw = (col) => {
+      g.clear();
+      g.fillStyle(0x000000, 0.25);
+      g.fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 10);
+      g.fillStyle(col, 1);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
+      g.lineStyle(2, 0x1d1d1d, 0.6);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
+    };
+    draw(color);
+
+    c.setSize(w, h);
+    c.setInteractive({ useHandCursor: true });
+    c.on('pointerover', () => { if (c.enabled) draw(Phaser.Display.Color.IntegerToColor(c.baseColor).brighten(12).color); });
+    c.on('pointerout', () => draw(c.enabled ? c.baseColor : 0x9e9e9e));
+    c.on('pointerdown', (pointer, lx, ly, event) => {
+      if (event && event.stopPropagation) event.stopPropagation();
+      if (!c.enabled) return;
+      scene.tweens.add({ targets: c, scale: 0.94, duration: 60, yoyo: true });
+      Sfx.click(scene);
+      onClick && onClick();
+    });
+
+    c.setEnabled = (on) => {
+      c.enabled = on;
+      draw(on ? c.baseColor : 0x9e9e9e);
+      t.setAlpha(on ? 1 : 0.6);
+      return c;
+    };
+    c.setLabel = (s) => { t.setText(s); return c; };
+    c.setColor = (col) => { c.baseColor = col; draw(c.enabled ? col : 0x9e9e9e); return c; };
+    c.label = t;
+    return c;
+  },
+
+  panel(scene, x, y, w, h, color = 0xfdf6e3, alpha = 1) {
+    const g = scene.add.graphics();
+    g.fillStyle(0x000000, 0.3);
+    g.fillRoundedRect(x + 4, y + 6, w, h, 16);
+    g.fillStyle(color, alpha);
+    g.fillRoundedRect(x, y, w, h, 16);
+    g.lineStyle(3, 0x2b2b2b, 0.8);
+    g.strokeRoundedRect(x, y, w, h, 16);
+    return g;
+  },
+
+  // Fortschritts-/Geduldsbalken. Gibt ein Objekt mit set(ratio, color) zurück.
+  bar(scene, x, y, w, h, container) {
+    const bg = scene.add.rectangle(x, y, w, h, 0x000000, 0.55).setOrigin(0, 0.5);
+    const fill = scene.add.rectangle(x + 1, y, w - 2, h - 2, 0x4caf50).setOrigin(0, 0.5);
+    if (container) container.add([bg, fill]);
+    return {
+      bg, fill,
+      set(ratio, color) {
+        ratio = clamp(ratio, 0, 1);
+        fill.width = Math.max(0.01, (w - 2) * ratio);
+        if (color !== undefined) fill.fillColor = color;
+        else fill.fillColor = ratio > 0.5 ? 0x4caf50 : ratio > 0.25 ? 0xffc107 : 0xf44336;
+      },
+      setVisible(v) { bg.setVisible(v); fill.setVisible(v); },
+      destroy() { bg.destroy(); fill.destroy(); },
+    };
+  },
+
+  floatText(scene, x, y, str, color = '#ffffff', size = 18) {
+    const t = UI.text(scene, x, y, str, size, color, { fontStyle: 'bold', stroke: '#000000', strokeThickness: 4 })
+      .setOrigin(0.5).setDepth(9000);
+    scene.tweens.add({ targets: t, y: y - 40, alpha: 0, duration: 1400, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+    return t;
+  },
+};
