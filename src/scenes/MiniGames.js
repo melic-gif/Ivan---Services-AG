@@ -545,3 +545,70 @@ class LaptopScene extends MiniScene {
     });
   }
 }
+
+// ------------------------------------------------------------
+//  Parkplatz putzen
+// ------------------------------------------------------------
+class CleanSpotScene extends MiniScene {
+  constructor() { super('CleanSpot'); }
+
+  create() {
+    this.buildFrame('Parkplatz putzen', 'Tippe allen Abfall weg – Ölflecken 3x schrubben!');
+    const g = this.add.graphics();
+    g.fillStyle(0x4a4d55, 1); g.fillRoundedRect(186, 132, 588, 384, 10);
+    g.fillStyle(0xffffff, 0.04);
+    for (let i = 0; i < 260; i++) g.fillRect(190 + (i * 97) % 580, 136 + (i * 53) % 376, 2, 2);
+    g.fillStyle(0xf4f1e8, 0.9);
+    g.fillRect(206, 140, 6, 360); g.fillRect(748, 140, 6, 360); g.fillRect(206, 494, 548, 6);
+    UI.text(this, 238, 470, 'P', 34, 'rgba(255,255,255,0.35)', { fontStyle: 'bold' }).setOrigin(0.5);
+    // Mieterauto oben
+    UI.img(this, 480, 236, 'ccar' + this.params.carIdx, 2.2).setOrigin(0.5, 0.93).setAlpha(0.95);
+    // Abfalleimer
+    const bx = 704, by = 452;
+    g.fillStyle(0x2e7d32, 1); g.fillRoundedRect(bx - 20, by - 26, 40, 50, 6);
+    g.fillStyle(0x1b5e20, 1); g.fillRoundedRect(bx - 24, by - 32, 48, 10, 4);
+    g.lineStyle(2, 0x3b2b22, 1); g.strokeRoundedRect(bx - 20, by - 26, 40, 50, 6);
+    this.bin = { x: bx, y: by - 30 };
+
+    const kinds = shuffle(['oel', 'oel', 'dose', 'dose', 'papier', 'papier', 'laub', 'laub', 'laub', 'becher']).slice(0, 9);
+    this.left = kinds.length;
+    this.leftText = UI.text(this, 480, 140, '', 16, '#ffffff', { fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 8, y: 3 } }).setOrigin(0.5, 0);
+    this.updateLeft();
+    const spots = [];
+    kinds.forEach((k) => {
+      let x, y, tries = 0;
+      do { x = rand(250, 650); y = rand(270, 470); tries++; } while (tries < 40 && spots.some((p) => Math.hypot(p.x - x, p.y - y) < 60));
+      spots.push({ x, y });
+      const it = UI.img(this, x, y, 'trash_' + k, k === 'oel' ? 3.4 : 2.4).setAngle(rand(-40, 40)).setInteractive({ useHandCursor: true });
+      it.kind = k;
+      it.hits = k === 'oel' ? 3 : 1;
+      it.on('pointerdown', () => this.hit(it));
+      this.items = (this.items || []).concat(it);
+    });
+    this.input.keyboard.on('keydown-SPACE', () => { const it = this.items.find((x) => x.active && x.hits > 0); if (it) this.hit(it); });
+  }
+
+  updateLeft() { this.leftText.setText(this.left > 0 ? `Noch ${this.left} Stück` : 'Fertig!'); }
+
+  hit(it) {
+    if (this.closed || it.hits <= 0) return;
+    it.hits--;
+    if (it.kind === 'oel') {
+      Sfx.click(this);
+      this.tweens.add({ targets: it, scale: it.scale * 0.72, alpha: it.alpha * 0.6, angle: it.angle + 25, duration: 120 });
+      if (it.hits > 0) return;
+      this.tweens.add({ targets: it, alpha: 0, duration: 200, onComplete: () => it.destroy() });
+    } else {
+      Sfx.ok(this);
+      it.disableInteractive();
+      this.tweens.add({ targets: it, x: this.bin.x, y: this.bin.y, scale: it.scale * 0.5, angle: it.angle + 220, duration: 380, ease: 'Cubic.easeIn', onComplete: () => it.destroy() });
+    }
+    this.left--;
+    this.updateLeft();
+    if (this.left <= 0) {
+      Sfx.done(this);
+      this.feedback('Blitzblank!', '#2e7d32', 330);
+      this.time.delayedCall(800, () => this.finish({}));
+    }
+  }
+}

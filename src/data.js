@@ -34,6 +34,11 @@ const CFG = {
 
   frenchChance: 0.25,       // Anteil französischer Kunden
 
+  // Mietparkplätze
+  parkPrice: 1000,          // Kaufpreis pro Parkplatz
+  parkRent: 150,            // Miete pro Tag (nur wenn sauber)
+  parkCleanEvery: [2, 4],   // nach so vielen Tagen wird der Platz dreckig
+
   // Grundlohn pro Auftrag (dazu kommt Trinkgeld)
   pay: { pizza: 90, car: 345, door: 405 },
 

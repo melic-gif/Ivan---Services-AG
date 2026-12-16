@@ -10,8 +10,8 @@ const config = {
   input: { activePointers: 2 },
   scene: [
     BootScene, MenuScene, GameScene,
-    PizzaPrepScene, CarRepairScene, DoorInstallScene, LaptopScene,
-    SummaryScene, ShopScene, PauseScene, HelpScene,
+    PizzaPrepScene, CarRepairScene, DoorInstallScene, LaptopScene, CleanSpotScene,
+    SummaryScene, ShopScene, PauseScene, ConfirmScene, HelpScene,
   ],
 };
 

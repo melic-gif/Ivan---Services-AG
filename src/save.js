@@ -13,6 +13,7 @@ const Save = {
       watch: null,      // getragene Uhr (key)
       outfits: ['weste'], // gekaufte Kleider
       outfit: 'weste',  // getragenes Outfit
+      parking: [],      // Mietparkplätze: { cleanDay, every, dirty, car } pro Platz (oder null)
       totalEarned: 0,
       bestDay: 0,
     };

@@ -19,7 +19,10 @@ const L = {
   doorSpotY: 216,
   // Strasse
   road1: 222, road2: 290,
-  laneLow: 286, laneHigh: 254,
+  laneLow: 288, laneHigh: 272,
+  // Mietparkplätze am oberen Strassenrand (Auto steht mit den Rädern bei y = 252)
+  parkSpots: [56, 160, 264, 520, 624, 728].map((cx) => ({ cx, base: 252 })),
+  parkSpotY: 272,
   // Ivans Seite
   walk2: 330,
   shop: { x1: 20, x2: 460, y1: 330, y2: 540 },
@@ -87,7 +90,15 @@ const World = {
     ctx.fillStyle = 'rgba(255,255,255,0.04)';
     for (let i = 0; i < 400; i++) ctx.fillRect((i * 97) % 960, L.road1 + ((i * 37) % 66), 1.5, 1.5);
     ctx.fillStyle = '#f4f1e8';
-    for (let x = 0; x < 960; x += 48) ctx.fillRect(x + 10, 254, 26, 3);
+    for (let x = 0; x < 960; x += 48) ctx.fillRect(x + 10, 262, 26, 3);
+    // Parkplatz-Markierungen
+    L.parkSpots.forEach((p) => {
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(p.cx - 48, 224); ctx.lineTo(p.cx - 48, 255); ctx.lineTo(p.cx + 48, 255); ctx.lineTo(p.cx + 48, 224);
+      ctx.stroke();
+      Art.text(ctx, 'P', p.cx - 38, 245, 10, 'rgba(255,255,255,0.55)');
+    });
     // Fussgängerstreifen
     ctx.fillStyle = '#41444b'; ctx.fillRect(370, L.road1 + 2, 60, 64);
     ctx.fillStyle = '#f4f1e8';

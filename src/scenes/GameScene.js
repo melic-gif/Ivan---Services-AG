@@ -145,11 +145,23 @@ class GameScene extends Phaser.Scene {
     this.ivanView = 'front';
     this.ivanFlip = false;
 
+    // Mietparkplätze: wird heute einer dreckig?
+    this.sv.parking = this.sv.parking || [];
+    let dirtyParks = 0;
+    this.sv.parking.forEach((p) => {
+      if (!p) return;
+      if (!p.dirty && this.day - p.cleanDay >= p.every) p.dirty = true;
+      if (p.dirty) dirtyParks++;
+    });
+    Save.save();
+
     this.grid = new PathGrid(BLOCKERS);
     this.buildWorld();
     this.createIvan();
+    this.rebuildGrid();
     this.createHUD();
     this.setupInput();
+    if (dirtyParks) this.time.delayedCall(2800, () => this.toast(`${dirtyParks} ${dirtyParks > 1 ? 'Parkplätze sind' : 'Parkplatz ist'} dreckig – putzen, sonst keine Miete!`));
 
     const onRes = () => this.onResume();
     this.events.on('resume', onRes);
@@ -226,6 +238,13 @@ class GameScene extends Phaser.Scene {
     // Luxusautos auf Ivans Parkplatz
     this.luxSprites = [];
     this.parkLuxuryCars();
+
+    // Mietparkplätze am Strassenrand
+    this.parkObjs = L.parkSpots.map((sp, i) => {
+      this.stationZone(sp.cx - 48, 212, 96, 48, 'park' + i);
+      return { i, sp, car: null, sign: null, trash: [], marker: null };
+    });
+    this.parkObjs.forEach((o) => this.refreshPark(o.i));
 
     // Abendstimmung
     this.evening = this.add.rectangle(0, 46, GAME_W, GAME_H - 46, 0xff8c42, 0).setOrigin(0).setDepth(9000);
@@ -459,13 +478,14 @@ class GameScene extends Phaser.Scene {
     if (id === 'laptop') return L.laptopSpot;
     if (id === 'boutique') return this.boutiqueSpot;
     if (id === 'mode') return this.modeSpot;
+    if (id.startsWith('park')) return { x: L.parkSpots[+id.slice(4)].cx, y: L.parkSpotY };
     if (id.startsWith('bay')) return { x: L.bays[+id.slice(3)].cx, y: L.baySpotY };
     if (id.startsWith('house')) return { x: L.buildings[+id.slice(5)].cx, y: L.doorSpotY };
     return { x: this.feet.x, y: this.feet.y };
   }
 
   allStations() {
-    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'mode', 'boutique'];
+    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'mode', 'boutique', 'park0', 'park1', 'park2', 'park3', 'park4', 'park5'];
   }
 
   nearestStation(r) {
@@ -703,6 +723,10 @@ class GameScene extends Phaser.Scene {
   }
 
   luxuryComment(o) {
+    if (o.regKey === 'daniele' && this.sv.parking.some(Boolean) && Math.random() < 0.5) {
+      this.speech(o.cust, 'Parkplätze! Gute Investition, Ivan – Lage, Lage, Lage!', o.reg.color);
+      return;
+    }
     if (o.reg && (this.sv.watch || this.sv.outfit !== 'weste' || this.sv.cars.length) && Math.random() < 0.6) {
       this.speech(o.cust, pick(o.reg.lux), o.reg.color);
       return;
@@ -728,6 +752,7 @@ class GameScene extends Phaser.Scene {
     if (id === 'laptop') return this.useLaptop();
     if (id === 'boutique') return this.openShop('boutique');
     if (id === 'mode') return this.openShop('mode');
+    if (id.startsWith('park')) return this.usePark(+id.slice(4));
     if (id.startsWith('bay')) return this.useCar(+id.slice(3));
     if (id.startsWith('house')) return this.useHouse(+id.slice(5));
   }
@@ -1122,6 +1147,103 @@ class GameScene extends Phaser.Scene {
     });
   }
 
+  // ---------- Mietparkplätze ----------
+  refreshPark(i) {
+    const o = this.parkObjs[i];
+    const p = this.sv.parking[i];
+    if (o.sign) { o.sign.destroy(); o.sign = null; }
+    o.trash.forEach((t) => t.destroy()); o.trash = [];
+    if (o.marker) { o.marker.destroy(); o.marker = null; }
+    if (!p) {
+      if (o.car) { o.car.destroy(); o.car = null; }
+      o.sign = UI.img(this, o.sp.cx, o.sp.base + 2, 'park_sign', 0.9).setOrigin(0.5, 1).setDepth(o.sp.base + 2);
+      return;
+    }
+    if (!o.car) o.car = UI.img(this, o.sp.cx, o.sp.base, 'ccar' + p.car).setOrigin(0.5, 0.93).setFlipX(!!p.flip).setDepth(o.sp.base);
+    if (p.dirty) {
+      ['oel', 'dose', 'papier', 'laub', 'becher', 'laub', 'papier'].forEach((k) => {
+        o.trash.push(UI.img(this, o.sp.cx + rand(-42, 42), rand(243, 257), 'trash_' + k, 0.8)
+          .setAngle(rand(-30, 30)).setDepth(k === 'oel' ? 1 : o.sp.base + 1));
+      });
+      const m = this.add.container(o.sp.cx, 196).setDepth(700);
+      m.add([UI.img(this, 0, 0, 'bubble'), UI.img(this, 0, -4, 'ic_broom', 0.95)]);
+      this.tweens.add({ targets: m, y: 190, duration: 450, yoyo: true, repeat: -1 });
+      o.marker = m;
+    } else if (this.day - p.cleanDay >= p.every - 1) {
+      // bald dreckig: erste Blätter
+      for (let n = 0; n < 2; n++) o.trash.push(UI.img(this, o.sp.cx + rand(-40, 40), rand(245, 257), 'trash_laub', 0.7).setDepth(o.sp.base + 1));
+    }
+  }
+
+  // Wegfindung & Hindernisse neu berechnen (parkierte Autos sind im Weg)
+  rebuildGrid() {
+    const extra = [];
+    this.sv.parking.forEach((p, i) => { if (p) extra.push([L.parkSpots[i].cx - 44, 236, 88, 16]); });
+    this.grid = new PathGrid(BLOCKERS.concat(extra));
+    (this.parkWalls || []).forEach((w) => w.destroy());
+    if (this.parkCollider) this.parkCollider.destroy();
+    this.parkWalls = extra.map(([x, y, w, h]) => {
+      const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false);
+      this.physics.add.existing(r, true);
+      return r;
+    });
+    this.parkCollider = this.physics.add.collider(this.feet, this.parkWalls);
+  }
+
+  usePark(i) {
+    const p = this.sv.parking[i];
+    if (!p) {
+      if (this.sv.money < CFG.parkPrice) return this.toast(`Ein Parkplatz kostet ${fmtMoney(CFG.parkPrice)} – noch zu wenig Geld.`);
+      this.scene.pause();
+      this.scene.launch('Confirm', {
+        title: 'Parkplatz kaufen?',
+        icon: 'park_sign',
+        text: `Preis: ${fmtMoney(CFG.parkPrice)}\nMiete: ${fmtMoney(CFG.parkRent)} pro Tag\n\nAchtung: Alle paar Tage muss Ivan den\nPlatz putzen – sonst gibt es keine Miete.`,
+        yes: 'Kaufen', no: 'Lieber nicht',
+        onYes: () => this.buyPark(i),
+      });
+      return;
+    }
+    if (p.dirty) {
+      if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
+      this.openMini('CleanSpot', null, { carIdx: p.car }, () => {
+        p.dirty = false;
+        p.cleanDay = this.day;
+        p.every = randInt(CFG.parkCleanEvery[0], CFG.parkCleanEvery[1]);
+        Save.save();
+        this.refreshPark(i);
+        UI.floatText(this, L.parkSpots[i].cx, 205, 'Blitzblank!', '#ffffff', 16);
+        this.toast('Parkplatz sauber – die Miete läuft wieder!');
+      });
+      return;
+    }
+    const left = Math.max(1, p.cleanDay + p.every - this.day);
+    this.toast(`Vermietet und sauber (${fmtMoney(CFG.parkRent)}/Tag). Putzen in ca. ${left} Tag${left > 1 ? 'en' : ''}.`);
+  }
+
+  buyPark(i) {
+    if (this.sv.money < CFG.parkPrice) return;
+    this.sv.money -= CFG.parkPrice;
+    this.sv.parking[i] = {
+      cleanDay: this.day,
+      every: randInt(CFG.parkCleanEvery[0], CFG.parkCleanEvery[1]),
+      dirty: false,
+      car: randInt(0, CUSTOMER_CAR_COLORS.length - 1),
+      flip: Math.random() < 0.5,
+    };
+    Save.save();
+    Sfx.cash(this);
+    this.refreshPark(i);
+    const car = this.parkObjs[i].car;
+    const tx = car.x;
+    car.x = tx + (car.flipX ? 260 : -260);
+    car.setAlpha(0);
+    this.tweens.add({ targets: car, x: tx, alpha: 1, duration: 1100, ease: 'Cubic.easeOut' });
+    this.rebuildGrid();
+    UI.floatText(this, L.parkSpots[i].cx, 205, '-' + fmtMoney(CFG.parkPrice), '#ff8a80', 16);
+    this.toast(`Parkplatz gekauft! Ein Mieter parkt schon ein – ${fmtMoney(CFG.parkRent)} pro Tag.`);
+  }
+
   // ---------- Online-Verkauf ----------
   useLaptop() {
     if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
@@ -1285,6 +1407,11 @@ class GameScene extends Phaser.Scene {
     this.stats.lateSales = late;
     if (late) this.earn(late);
     this.stats.open = open;
+    // Parkplatz-Miete (nur für saubere Plätze)
+    let rent = 0, dirtyN = 0, owned = 0;
+    this.sv.parking.forEach((p) => { if (!p) return; owned++; if (p.dirty) dirtyN++; else rent += CFG.parkRent; });
+    if (rent) this.earn(rent);
+    this.stats.parkRent = rent; this.stats.parkDirty = dirtyN; this.stats.parkOwned = owned;
 
     const sv = this.sv;
     sv.bestDay = Math.max(sv.bestDay, this.stats.earned);

@@ -971,6 +971,32 @@ const Art = {
     },
   },
 
+  // Abfall auf den Parkplätzen (Einheit 20 x 20)
+  trash: {
+    dose(ctx) { ctx.save(); ctx.translate(10, 10); ctx.rotate(1.2); Art.rr(ctx, -3.5, -6, 7, 12, 2, '#e53935', OUTLINE, 0.8); Art.rr(ctx, -3.5, -6, 7, 2.2, 1, '#cfd8dc'); Art.line(ctx, -1.5, -1, 1.5, 2, '#ffffff', 0.8); ctx.restore(); },
+    papier(ctx) { Art.poly(ctx, [[4, 7], [10, 3.5], [16, 6], [15, 13], [9, 16.5], [4, 12.5]], '#f5f5f5', OUTLINE, 0.8); Art.line(ctx, 7, 8, 12, 10, '#bdbdbd', 0.6); Art.line(ctx, 8, 12, 13, 8, '#bdbdbd', 0.6); },
+    laub(ctx) { ctx.save(); ctx.translate(10, 10); ctx.rotate(0.6); Art.ell(ctx, 0, 0, 7, 3.6, '#d17a22', OUTLINE, 0.7); Art.line(ctx, -6, 0, 6, 0, '#8d4a12', 0.6); ctx.restore(); },
+    becher(ctx) { Art.poly(ctx, [[6, 4], [14, 4], [12.5, 16], [7.5, 16]], '#ffffff', OUTLINE, 0.8); Art.rr(ctx, 5.2, 3, 9.6, 2.4, 1, '#43a047', OUTLINE, 0.5); Art.rr(ctx, 7, 8, 6, 3, 1, '#43a047'); },
+    oel(ctx) { Art.ell(ctx, 10, 10.5, 8.5, 5, 'rgba(20,20,30,0.75)'); Art.ell(ctx, 7.5, 9, 2.6, 1.2, 'rgba(120,90,200,0.45)'); Art.ell(ctx, 12.5, 12, 2, 1, 'rgba(60,180,200,0.35)'); },
+  },
+
+  broom(ctx) {
+    // Einheit 24 x 24
+    ctx.save(); ctx.translate(12, 12); ctx.rotate(-0.6);
+    Art.rr(ctx, -1.1, -11, 2.2, 14, 1, '#8d6e63', OUTLINE, 0.6);
+    Art.poly(ctx, [[-5, 2.5], [5, 2.5], [6.5, 10], [-6.5, 10]], '#ffca28', OUTLINE, 0.8);
+    for (let x = -5; x <= 5; x += 2) Art.line(ctx, x, 4, x * 1.2, 9.6, '#c79a00', 0.5);
+    ctx.restore();
+  },
+
+  parkSign(ctx) {
+    // Einheit 46 x 34 (Fuss unten Mitte)
+    Art.rr(ctx, 21.5, 14, 3, 20, 1, '#78909c', OUTLINE, 0.6);
+    Art.rr(ctx, 2, 1, 42, 18, 3, '#ffffff', '#c62828', 1.6);
+    Art.text(ctx, 'ZU VERKAUFEN', 23, 7, 5.6, '#c62828');
+    Art.text(ctx, fmtMoney(CFG.parkPrice), 23, 13.6, 6.8, '#1d1d1d');
+  },
+
   // Gegenstände für den Online-Verkauf (Einheit 40 x 40)
   items: {
     lampe(ctx) {

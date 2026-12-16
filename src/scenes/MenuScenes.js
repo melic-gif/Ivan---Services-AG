@@ -32,7 +32,7 @@ class MenuScene extends Phaser.Scene {
 
     UI.img(this, 560, 412, 'ic_coin', 1);
     UI.text(this, 578, 412, fmtMoney(sv.money), 20, '#ffe066', { fontStyle: 'bold' }).setOrigin(0, 0.5);
-    UI.text(this, 660, 442, `Bester Tag: ${fmtMoney(sv.bestDay)} · Uhren ${sv.watches.length}/${WATCHES.length} · Kleider ${sv.outfits.length}/${CLOTHES.length} · Autos ${sv.cars.length}/${CARS.length}`, 12, '#cfd8dc').setOrigin(0.5);
+    UI.text(this, 660, 442, `Bester Tag: ${fmtMoney(sv.bestDay)} · Uhren ${sv.watches.length}/${WATCHES.length} · Kleider ${sv.outfits.length}/${CLOTHES.length} · Autos ${sv.cars.length}/${CARS.length} · Parkplätze ${(sv.parking || []).filter(Boolean).length}/${L.parkSpots.length}`, 11, '#cfd8dc').setOrigin(0.5);
 
     let confirm = false;
     const reset = UI.button(this, 660, 488, 220, 36, 'Neu anfangen', () => {
@@ -64,11 +64,12 @@ class HelpScene extends Phaser.Scene {
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
       '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!) und Bösch.',
+      '• Parkplätze am Strassenrand kaufen (1\'000 Fr.) = 150 Fr. Miete pro Tag. Alle paar Tage putzen!',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
       'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',
     ];
-    UI.text(this, 118, 88, lines.join('\n'), 14.5, '#1d1d1d', { wordWrap: { width: 724 }, lineSpacing: 3 });
+    UI.text(this, 112, 84, lines.join('\n'), 14, '#1d1d1d', { wordWrap: { width: 736 }, lineSpacing: 2 });
     UI.button(this, 480, 476, 200, 48, 'Alles klar!', () => {
       this.scene.stop();
       if (this.back) this.scene.resume(this.back);
@@ -109,11 +110,15 @@ class SummaryScene extends Phaser.Scene {
       ['Unerledigt', s.open],
     ];
     if (s.lateSales > 0) rows.push(['Nach Feierabend verkauft', fmtMoney(s.lateSales)]);
+    if (s.parkOwned) rows.push([`Parkplatz-Miete (${s.parkOwned - s.parkDirty}/${s.parkOwned} sauber)`, fmtMoney(s.parkRent)]);
+    if (s.parkDirty) rows.push(['Dreckige Parkplätze – keine Miete!', s.parkDirty]);
+    const step = rows.length > 9 ? 20 : 24;
     rows.forEach(([k, v], i) => {
-      UI.text(this, 250, 166 + i * 24, k, 17, '#333333');
-      UI.text(this, 710, 166 + i * 24, String(v), 17, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
+      const warn = String(k).startsWith('Dreckige');
+      UI.text(this, 250, 166 + i * step, k, step < 24 ? 15.5 : 17, warn ? '#c62828' : '#333333');
+      UI.text(this, 710, 166 + i * step, String(v), step < 24 ? 15.5 : 17, warn ? '#c62828' : '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
     });
-    const yEnd = 166 + rows.length * 24 + 8;
+    const yEnd = 166 + rows.length * step + 6;
     UI.text(this, 250, yEnd, 'Verdient heute', 20, '#1d1d1d', { fontStyle: 'bold' });
     UI.text(this, 710, yEnd, fmtMoney(s.earned), 20, '#2e7d32', { fontStyle: 'bold' }).setOrigin(1, 0);
     UI.text(this, 250, yEnd + 28, 'Kontostand', 17, '#333333');
@@ -287,5 +292,35 @@ class PauseScene extends Phaser.Scene {
   resumeGame() {
     this.scene.stop();
     this.scene.resume('Game');
+  }
+}
+
+// Kleine Ja/Nein-Frage über dem Spiel (das Spiel ist solange pausiert)
+class ConfirmScene extends Phaser.Scene {
+  constructor() { super('Confirm'); }
+  init(d) { this.d = d; this.closing = false; }
+
+  create() {
+    UI.cam(this);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.55).setOrigin(0).setInteractive();
+    UI.panel(this, 270, 110, 420, 320);
+    UI.text(this, 480, 128, this.d.title, 26, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    let y = 170;
+    if (this.d.icon) { UI.img(this, 480, y + 24, this.d.icon, 1.6); y += 56; }
+    UI.text(this, 480, y, this.d.text, 16, '#333333', { align: 'center', lineSpacing: 4 }).setOrigin(0.5, 0);
+    UI.button(this, 385, 392, 170, 46, this.d.no || 'Nein', () => this.close(false), { color: 0x90a4ae });
+    UI.button(this, 575, 392, 170, 46, this.d.yes || 'Ja', () => this.close(true), { color: 0x81c784 });
+    this.input.keyboard.on('keydown-ESC', () => this.close(false));
+    this.input.keyboard.on('keydown-ENTER', () => this.close(true));
+  }
+
+  close(yes) {
+    if (this.closing) return;
+    this.closing = true;
+    this.time.delayedCall(10, () => {
+      this.scene.stop();
+      this.scene.resume('Game');
+      if (yes && this.d.onYes) this.d.onYes();
+    });
   }
 }

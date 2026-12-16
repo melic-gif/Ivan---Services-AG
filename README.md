@@ -55,6 +55,10 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   desto grösser, die teuersten glitzern. Ausserdem Luxusautos, die danach auf Ivans Parkplatz stehen.
 - **Kleider-Shop** (rosa, gegenüber): Trainer, Hawaiihemd, Lederjacke, Massanzug, Pelzmantel
   und Goldanzug. Ivan trägt danach wirklich, was du kaufst – und die Kunden reden darüber.
+- **Mietparkplätze** am oberen Strassenrand: Freie Plätze haben ein «Zu verkaufen»-Schild.
+  Antippen → für 1'000 Fr. kaufen → sofort parkt ein Mieter. Jeder saubere Platz bringt am
+  Feierabend 150 Fr. Miete. Alle 2–4 Tage wird ein Platz dreckig (Besen-Symbol): Dann gibt es
+  keine Miete, bis Ivan hingeht und putzt (Abfall wegtippen, Ölflecken schrubben).
 - Beim Einkaufen steht die Zeit still. Über das Menü und nach Feierabend kann man auch einkaufen.
 
 **Steuerung:** Antippen/Klicken = hinlaufen und benutzen.
@@ -87,6 +91,7 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.queuePatience`, `pizzaPatience`, `carPatience`, `doorPatience` – Geduld der Kunden
 - `CFG.spawnStart` / `spawnMin` – wie oft neue Kunden kommen
 - `CFG.frenchChance` – Anteil französischer Kunden (0.25 = jeder vierte)
+- `CFG.parkPrice`, `parkRent`, `parkCleanEvery` – Parkplatz-Preis, Miete pro Tag, wie oft putzen
 - `WATCHES`, `CLOTHES` und `CARS` – Uhren, Kleider und Autos in den Shops
 
 ### Aussehen der Figuren ändern
