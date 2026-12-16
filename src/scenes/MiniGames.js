@@ -3,6 +3,105 @@
 //  (Ofen backt weiter, Kunden werden ungeduldig)!
 // ============================================================
 
+// Detaillierte Bilder für die Minispiele (einmal gezeichnet, dann wiederverwendet)
+const MiniArt = {
+  doorWall(ctx, wallCol) {
+    Art.rr(ctx, 0, 0, 600, 326, 10, wallCol);
+    ctx.save(); Art.rrPath(ctx, 0, 0, 600, 326, 10); ctx.clip();
+    Art.grain(ctx, 0, 0, 600, 326, 9000, 0.05, 1.3, 21);
+    // Steinfugen
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    for (let y = 14, r = 0; y < 300; y += 22, r++) for (let x = 10 + (r % 2) * 20; x < 590; x += 40) ctx.fillRect(x, y, 36, 2);
+    // Sockel
+    const sg = ctx.createLinearGradient(0, 298, 0, 326);
+    sg.addColorStop(0, '#cfcac2'); sg.addColorStop(1, '#a9a49c');
+    ctx.fillStyle = sg; ctx.fillRect(0, 298, 600, 28);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(0, 298, 600, 1.5);
+    Art.grain(ctx, 0, 298, 600, 28, 1500, 0.08, 1.2, 4);
+    ctx.restore();
+    // Türrahmen aus Stein mit Nische
+    const fx = 300, fy = 160;
+    Art.softShadow(ctx, fx + 6, fy + 10, 130, 160, 0.2);
+    Art.rr(ctx, fx - 100, fy - 140, 200, 280, 4, '#e7ddca', '#8d7f6a', 1.5);
+    Art.grain(ctx, fx - 100, fy - 140, 200, 280, 2500, 0.05, 1.2, 8);
+    const ng = ctx.createLinearGradient(fx - 84, 0, fx + 84, 0);
+    ng.addColorStop(0, '#141414'); ng.addColorStop(0.5, '#2e2e2e'); ng.addColorStop(1, '#1b1b1b');
+    ctx.fillStyle = ng; ctx.fillRect(fx - 80, fy - 128, 160, 268);
+    ctx.lineWidth = 10; ctx.strokeStyle = '#fafafa'; ctx.strokeRect(fx - 84, fy - 132, 168, 276);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.strokeRect(fx - 79, fy - 127, 158, 266);
+    // Innenschatten der Nische
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(fx - 79, fy - 127, 158, 8); ctx.fillRect(fx - 79, fy - 127, 8, 266);
+    // Lampe und Hausnummer-Schild
+    Art.rr(ctx, fx + 120, fy - 60, 18, 26, 4, '#37474f', '#1d1d1d', 1);
+    Art.ell(ctx, fx + 129, fy - 46, 5.5, 7, '#ffe08a');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const lg = ctx.createRadialGradient(fx + 129, fy - 46, 0, fx + 129, fy - 46, 60);
+    lg.addColorStop(0, 'rgba(255,220,130,0.35)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg; ctx.fillRect(fx + 69, fy - 106, 120, 120); ctx.restore();
+  },
+
+  bigDoor(ctx, color) {
+    const w = 144, h = 252;
+    Art.rr(ctx, 0, 0, w, h, 3, color, '#3b2b22', 2);
+    // Holzmaserung
+    ctx.save(); Art.rrPath(ctx, 0, 0, w, h, 3); ctx.clip();
+    ctx.strokeStyle = 'rgba(40,20,5,0.18)'; ctx.lineWidth = 0.8;
+    for (let x = 6; x < w; x += 7) {
+      ctx.beginPath(); ctx.moveTo(x, 0);
+      for (let y = 0; y < h; y += 10) ctx.lineTo(x + Math.sin(y * 0.05 + x) * 1.6, y);
+      ctx.stroke();
+    }
+    Art.grain(ctx, 0, 0, w, h, 1500, 0.05, 1, 3);
+    ctx.restore();
+    // Füllungen mit Fase (oben hell, unten dunkel)
+    [[16, 16, 112, 96], [16, 130, 112, 106]].forEach(([x, y, pw, ph]) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(x, y, pw, 4); ctx.fillRect(x, y, 4, ph);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(x, y + ph - 4, pw, 4); ctx.fillRect(x + pw - 4, y, 4, ph);
+      Art.rr(ctx, x + 8, y + 8, pw - 16, ph - 16, 3, Art.shade(color, 0.12), 'rgba(0,0,0,0.35)', 1);
+    });
+    // Klinke aus Messing
+    Art.rr(ctx, 112, 116, 14, 30, 4, '#c9a227', '#5d4a10', 1);
+    Art.ell(ctx, 124, 126, 9, 5, '#ffd34d', '#5d4a10', 1);
+    Art.ell(ctx, 121, 124, 3, 1.6, '#fff6c8');
+    Art.ell(ctx, 119, 140, 2.2, 3, '#3b2b22');
+  },
+
+  pizzaBoard(ctx) {
+    // Holzbrett mit Griffloch
+    Art.softShadow(ctx, 150, 158, 150, 150, 0.25);
+    Art.rr(ctx, 0, 0, 284, 296, 22, '#b07a45', '#3b2b22', 3);
+    ctx.save(); Art.rrPath(ctx, 0, 0, 284, 296, 22); ctx.clip();
+    ctx.strokeStyle = 'rgba(70,35,10,0.22)'; ctx.lineWidth = 1;
+    for (let y = 8; y < 296; y += 9) {
+      ctx.beginPath(); ctx.moveTo(0, y);
+      for (let x = 0; x < 284; x += 10) ctx.lineTo(x, y + Math.sin(x * 0.04 + y * 0.3) * 2.2);
+      ctx.stroke();
+    }
+    Art.grain(ctx, 0, 0, 284, 296, 3000, 0.06, 1.2, 9);
+    ctx.restore();
+    Art.rr(ctx, 6, 4, 272, 286, 20, null, 'rgba(255,255,255,0.25)', 2);
+    // Pizza: Rand, Teig, Tomatensauce
+    const px = 142, py = 147;
+    Art.softShadow(ctx, px + 5, py + 8, 126, 126, 0.35);
+    Art.ell(ctx, px, py, 122, 122, '#d9a05b', '#8a5a2b', 1.5);
+    ctx.fillStyle = 'rgba(120,60,20,0.25)';
+    for (let i = 0; i < 60; i++) { const a = i * 0.41, r = 112 + (i % 5) * 2; ctx.beginPath(); ctx.arc(px + Math.cos(a) * r, py + Math.sin(a) * r, 1.6 + (i % 3), 0, Math.PI * 2); ctx.fill(); }
+    Art.ell(ctx, px, py, 108, 108, '#ecc386');
+    const sg = ctx.createRadialGradient(px - 30, py - 35, 10, px, py, 102);
+    sg.addColorStop(0, '#f05a3a'); sg.addColorStop(0.7, '#d9442b'); sg.addColorStop(1, '#b8331f');
+    ctx.fillStyle = sg; ctx.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.1) {
+      const r = 99 + Math.sin(a * 7) * 2.5 + Math.sin(a * 3) * 1.5;
+      if (a === 0) ctx.moveTo(px + Math.cos(a) * r, py + Math.sin(a) * r); else ctx.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.ellipse(px - 38, py - 42, 34, 16, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,140,40,0.55)';
+    for (let i = 0; i < 26; i++) { const a = i * 2.39, r = 20 + (i * 13) % 70; ctx.fillRect(px + Math.cos(a) * r, py + Math.sin(a) * r, 2, 1.4); }
+  },
+};
+
 class MiniScene extends Phaser.Scene {
   init(data) {
     this.params = data;
@@ -72,16 +171,13 @@ class PizzaPrepScene extends MiniScene {
 
     const px = 320, py = 315;
     this.pc = { x: px, y: py };
-    const g = this.add.graphics();
-    g.fillStyle(0xb07a45, 1); g.fillRoundedRect(178, 168, 284, 296, 22);
-    g.fillStyle(0xc08a52, 1); g.fillRoundedRect(184, 172, 272, 286, 20);
-    g.lineStyle(2, 0xa06c3a, 0.5);
-    for (let y = 196; y < 450; y += 26) g.lineBetween(196, y, 444, y);
-    g.lineStyle(3, 0x3b2b22, 0.9); g.strokeRoundedRect(178, 168, 284, 296, 22);
-    g.fillStyle(0x000000, 0.18); g.fillCircle(px + 4, py + 7, 122);
-    g.fillStyle(0xd9a05b, 1); g.fillCircle(px, py, 122);
-    g.fillStyle(0xe8b96f, 1); g.fillCircle(px, py, 110);
-    g.fillStyle(0xd9442b, 1); g.fillCircle(px, py, 100);
+    if (!this.textures.exists('mg_pizzaboard')) {
+      const { c, ctx } = Art.canvas(290, 302);
+      ctx.translate(3, 3);
+      MiniArt.pizzaBoard(ctx);
+      Art.addTex(this, 'mg_pizzaboard', c);
+    }
+    UI.img(this, 175, 165, 'mg_pizzaboard').setOrigin(0);
 
     UI.text(this, 490, 140, 'Bestellung:', 17, '#1d1d1d', { fontStyle: 'bold' });
     this.needTexts = this.need.map((t, i) => UI.text(this, 500, 166 + i * 24, '•  ' + t.name, 17, '#444444'));
@@ -283,23 +379,25 @@ class DoorInstallScene extends MiniScene {
 
     // Hauswand und Türrahmen
     const fx = 480, fy = 336;
-    const g = this.add.graphics();
-    const wallCol = Phaser.Display.Color.HexStringToColor(L.buildings[this.params.houseNum - 1].wall).color;
-    g.fillStyle(wallCol, 1); g.fillRoundedRect(180, 176, 600, 326, 10);
-    g.fillStyle(0x000000, 0.06);
-    for (let y = 190; y < 500; y += 22) for (let x = 190 + ((y / 22) % 2) * 20; x < 770; x += 40) g.fillRect(x, y, 36, 2);
-    g.fillStyle(0xbdbdbd, 1); g.fillRect(180, 474, 600, 28);
-    g.fillStyle(0xe0d6c3, 1); g.fillRect(fx - 100, fy - 140, 200, 280);
-    g.fillStyle(0x2b2b2b, 1); g.fillRect(fx - 78, fy - 126, 156, 266);
-    g.lineStyle(10, 0xfafafa, 1); g.strokeRect(fx - 84, fy - 132, 168, 276);
+    const house = L.buildings[this.params.houseNum - 1];
+    const wk = 'mg_wall_' + this.params.houseNum;
+    if (!this.textures.exists(wk)) {
+      const { c, ctx } = Art.canvas(600, 326);
+      MiniArt.doorWall(ctx, house.wall);
+      Art.addTex(this, wk, c);
+    }
+    UI.img(this, 180, 176, wk).setOrigin(0);
+    const dk = 'mg_door_' + house.door;
+    if (!this.textures.exists(dk)) {
+      const { c, ctx } = Art.canvas(150, 258);
+      ctx.translate(3, 3);
+      MiniArt.bigDoor(ctx, house.door);
+      Art.addTex(this, dk, c);
+    }
 
     // Tür (dreht sich um die Mitte)
     this.door = this.add.container(fx, fy + 6);
-    const dg = this.add.graphics();
-    dg.fillStyle(0x8b5a2b, 1); dg.fillRect(-72, -126, 144, 252);
-    dg.fillStyle(0xa9713d, 1); dg.fillRect(-56, -110, 112, 96); dg.fillRect(-56, 4, 112, 106);
-    dg.fillStyle(0xffd34d, 1); dg.fillCircle(52, 4, 7);
-    this.door.add(dg);
+    this.door.add(UI.img(this, 0, 0, dk));
 
     // Wasserwaage
     this.lvlX = 480; this.lvlY = 150;

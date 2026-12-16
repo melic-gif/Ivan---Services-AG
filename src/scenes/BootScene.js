@@ -83,6 +83,12 @@ class BootScene extends Phaser.Scene {
         Art.line(ctx, 10, y, 17, y, '#6d4c41', 1.4);
       });
     });
+    // Weiche Abdunklung der Ränder (Tiefe, moderner Look)
+    tex('vignette', 240, 136, (ctx) => {
+      const g = ctx.createRadialGradient(120, 76, 40, 120, 76, 150);
+      g.addColorStop(0, 'rgba(10,12,20,0)'); g.addColorStop(0.7, 'rgba(10,12,20,0.05)'); g.addColorStop(1, 'rgba(10,12,20,0.32)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 240, 136);
+    }, 1);
     tex('ic_shirt', 24, 22, (ctx) => {
       Art.poly(ctx, [[8, 2], [16, 2], [22, 7], [19, 11], [17, 9.5], [17, 20], [7, 20], [7, 9.5], [5, 11], [2, 7]], '#ec407a', OUTLINE, 1);
       Art.poly(ctx, [[9.5, 2], [12, 5.5], [14.5, 2]], '#ffffff', OUTLINE, 0.8);

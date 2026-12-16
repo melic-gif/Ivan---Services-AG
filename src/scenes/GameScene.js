@@ -198,6 +198,7 @@ class GameScene extends Phaser.Scene {
   // ============================================================
   buildWorld() {
     UI.img(this, 0, 0, 'world_bg').setOrigin(0).setDepth(0);
+    this.add.image(0, 46, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H - 46).setDepth(8000);
 
     const st = (key, x, base, baseFrac) => UI.img(this, x, base, key).setOrigin(0.5, baseFrac).setDepth(base);
     st('st_counter', L.counter.x + L.counter.w / 2, L.counter.base, 45 / 48);

@@ -47,24 +47,118 @@ const Art = {
     ctx.closePath();
   },
 
-  paint(ctx, fill, stroke, lw = 0.9) {
-    if (fill) { ctx.fillStyle = Art.col(fill); ctx.fill(); }
+  // ---------- Soft-3D: Licht kommt von oben links ----------
+  // Jede gefüllte Form (rr, ell, poly) bekommt automatisch einen Verlauf:
+  // Kugeln/Ellipsen leuchten oben links und werden unten rechts dunkler,
+  // Kästen sind oben heller und unten dunkler. Art.soft = false schaltet es aus.
+  soft: true,
+  softAmt: 1,
+
+  parseColor(c) {
+    if (typeof c === 'number') return { r: (c >> 16) & 255, g: (c >> 8) & 255, b: c & 255, a: 1 };
+    if (typeof c !== 'string') return null;
+    if (c[0] === '#') {
+      let h = c.slice(1);
+      if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+      if (h.length !== 6) return null;
+      const n = parseInt(h, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    }
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(',').map((v) => parseFloat(v));
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  },
+
+  tint(c, amt) {
+    let { r, g, b, a } = c;
+    if (amt < 0) { r *= 1 + amt; g *= 1 + amt; b *= 1 + amt; }
+    else { r += (255 - r) * amt; g += (255 - g) * amt; b += (255 - b) * amt; }
+    return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+  },
+
+  softFill(ctx, fill, b) {
+    if (!b || !Art.soft || !fill) return Art.col(fill);
+    const c = Art.parseColor(fill);
+    if (!c || c.a < 0.55) return Art.col(fill);          // Schatten & Glas bleiben flach
+    const size = Math.max(b.w, b.h);
+    if (size < 2.2) return Art.col(fill);
+    const k = Art.softAmt * Math.max(0.6, Math.min(1, 0.55 + size / 60));
+    if (b.type === 'ell') {
+      const g = ctx.createRadialGradient(b.cx - b.rx * 0.38, b.cy - b.ry * 0.45, 0, b.cx - b.rx * 0.1, b.cy - b.ry * 0.1, Math.max(b.rx, b.ry) * 1.25);
+      g.addColorStop(0, Art.tint(c, 0.32 * k));
+      g.addColorStop(0.5, Art.tint(c, 0.02));
+      g.addColorStop(1, Art.tint(c, -0.26 * k));
+      return g;
+    }
+    const g = ctx.createLinearGradient(b.x, b.y, b.x + b.w * 0.25, b.y + b.h);
+    g.addColorStop(0, Art.tint(c, 0.2 * k));
+    g.addColorStop(0.45, Art.tint(c, 0.02));
+    g.addColorStop(1, Art.tint(c, -0.2 * k));
+    return g;
+  },
+
+  paint(ctx, fill, stroke, lw = 0.9, bounds) {
+    if (fill) { ctx.fillStyle = Art.softFill(ctx, fill, bounds); ctx.fill(); }
     if (stroke) { ctx.strokeStyle = Art.col(stroke); ctx.lineWidth = lw; ctx.stroke(); }
   },
 
-  rr(ctx, x, y, w, h, r, fill, stroke, lw) { Art.rrPath(ctx, x, y, w, h, r); Art.paint(ctx, fill, stroke, lw); },
+  rr(ctx, x, y, w, h, r, fill, stroke, lw) {
+    Art.rrPath(ctx, x, y, w, h, r);
+    Art.paint(ctx, fill, stroke, lw, { type: 'box', x, y, w, h });
+    // feine Glanzkante oben bei grösseren Kästen
+    if (Art.soft && fill && w > 10 && h > 6) {
+      const c = Art.parseColor(fill);
+      if (c && c.a > 0.55) {
+        ctx.save(); Art.rrPath(ctx, x, y, w, h, r); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(x, y, w, Math.min(1.4, h * 0.12));
+        ctx.restore();
+      }
+    }
+  },
 
   ell(ctx, cx, cy, rx, ry, fill, stroke, lw) {
     ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(0.01, rx), Math.max(0.01, ry), 0, 0, Math.PI * 2);
-    Art.paint(ctx, fill, stroke, lw);
+    Art.paint(ctx, fill, stroke, lw, { type: 'ell', cx, cy, rx, ry, w: rx * 2, h: ry * 2 });
   },
 
   poly(ctx, pts, fill, stroke, lw) {
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      if (i) ctx.lineTo(pts[i][0], pts[i][1]);
+      x1 = Math.min(x1, pts[i][0]); x2 = Math.max(x2, pts[i][0]);
+      y1 = Math.min(y1, pts[i][1]); y2 = Math.max(y2, pts[i][1]);
+    }
     ctx.closePath();
-    Art.paint(ctx, fill, stroke, lw);
+    Art.paint(ctx, fill, stroke, lw, { type: 'box', x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  },
+
+  // Verlauf für eigene Pfade (Haare, Bart …): Bereich angeben
+  paintIn(ctx, fill, stroke, lw, x, y, w, h, type = 'box') {
+    const b = type === 'ell' ? { type, cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, w, h } : { type, x, y, w, h };
+    Art.paint(ctx, fill, stroke, lw, b);
+  },
+
+  // Weicher Schatten (Umgebungsverdeckung) als Ellipse
+  softShadow(ctx, cx, cy, rx, ry, alpha = 0.3) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry);
+    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    rg.addColorStop(0, `rgba(0,0,0,${alpha})`); rg.addColorStop(0.6, `rgba(0,0,0,${alpha * 0.55})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  },
+
+  // Körnung / Materialstruktur: viele kleine helle und dunkle Punkte
+  grain(ctx, x, y, w, h, n, alpha = 0.06, size = 1, seed = 1) {
+    let r = seed * 9301 + 49297;
+    const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${alpha * (0.5 + rnd())})` : `rgba(255,255,255,${alpha * (0.4 + rnd())})`;
+      const s = size * (0.5 + rnd());
+      ctx.fillRect(x + rnd() * w, y + rnd() * h, s, s);
+    }
   },
 
   line(ctx, x1, y1, x2, y2, color, lw = 1) {
@@ -95,7 +189,7 @@ const Art = {
     const armR = -armL;
 
     // Schatten
-    Art.ell(ctx, 16, 53.6, 9.5, 2.3, 'rgba(0,0,0,0.22)');
+    Art.softShadow(ctx, 16.5, 53.4, 11.5, 3, 0.42);
 
     // Haare hinten (lang / Pferdeschwanz)
     if (view === 'front') Art.hairBack(ctx, s);
@@ -462,7 +556,7 @@ const Art = {
         ctx.quadraticCurveTo(16, 23.9, 19.8, 22.3);
         ctx.quadraticCurveTo(24.6, 20.8, 24.3, 11.6);
       };
-      beardPath(); ctx.closePath(); Art.paint(ctx, s.beard);
+      beardPath(); ctx.closePath(); Art.paintIn(ctx, s.beard, null, 0, 7.4, 10, 17, 14);
       beardPath(); Art.paint(ctx, null, OUTLINE, 0.8);
       // Wangen (Haut über dem Bart)
       ctx.beginPath();
@@ -471,7 +565,7 @@ const Art = {
       ctx.lineTo(19.4, 15.5);
       ctx.quadraticCurveTo(22.6, 15.7, 23.7, 11.3);
       ctx.closePath();
-      Art.paint(ctx, skin);
+      Art.paintIn(ctx, skin, null, 0, 7.5, 4.3, 17, 18.2, 'ell');
       // Bartstoppeln
       ctx.fillStyle = 'rgba(30,18,10,0.16)';
       for (let i = 0; i < 18; i++) {
@@ -628,7 +722,7 @@ const Art = {
       ctx.quadraticCurveTo(22.6, hairlineY - 0.4, 16, hairlineY);
       ctx.quadraticCurveTo(9.4, hairlineY - 0.4, 7.5, sideY);
       ctx.closePath();
-      Art.paint(ctx, c, OUTLINE, 0.8);
+      Art.paintIn(ctx, c, OUTLINE, 0.8, 7, 2.5, 18, 15, 'ell');
     };
     switch (h.style) {
       case 'buzz': // Ivan: sehr kurz, Seiten ausrasiert
@@ -806,7 +900,7 @@ const Art = {
         ctx.quadraticCurveTo(7.2, 2.6, 16, 2.8);
         ctx.quadraticCurveTo(24.8, 2.6, 24.7, 10.2);
         ctx.closePath();
-        Art.paint(ctx, c, OUTLINE, 0.8);
+        Art.paintIn(ctx, c, OUTLINE, 0.8, 7, 2.5, 18, 15, 'ell');
         Art.ell(ctx, 16, 10.2, 9.4, 1.9, Art.shade(c, -0.25), OUTLINE, 0.7);
         Art.ell(ctx, 16, 5.6, 2.4, 1.5, '#ffffff');
         break;
@@ -827,7 +921,7 @@ const Art = {
       ctx.quadraticCurveTo(20, 20.5, 16, 20.2);
       ctx.quadraticCurveTo(12, 20.5, 7.6, 15.5);
       ctx.closePath();
-      Art.paint(ctx, h.color, OUTLINE, 0.8);
+      Art.paintIn(ctx, h.color, OUTLINE, 0.8, 7, 3, 18, 18, 'ell');
     }
   },
 
@@ -852,7 +946,7 @@ const Art = {
     const dark = Art.shade(color, -0.25);
     const light = Art.shade(color, 0.3);
     // Schatten
-    Art.ell(ctx, x0 + len / 2, 40.5, len / 2 + 1, 3, 'rgba(0,0,0,0.25)');
+    Art.softShadow(ctx, x0 + len / 2 + 2, 40.4, len / 2 + 4, 3.6, 0.45);
     // Kabine / Dach
     if (!st.roofless) {
       ctx.beginPath();
@@ -861,7 +955,7 @@ const Art = {
       ctx.lineTo(X(st.cabC) - 2, st.cabTop);
       ctx.quadraticCurveTo(X(st.cabC) + 1, st.cabTop, X(st.cabD), st.body + 1);
       ctx.closePath();
-      Art.paint(ctx, main, OUTLINE, 0.9);
+      Art.paintIn(ctx, main, OUTLINE, 0.9, X(st.cabA), st.cabTop, X(st.cabD) - X(st.cabA), st.body - st.cabTop);
       // Fenster
       const wy = st.cabTop + 2.2, wb = st.body;
       const xa = X(st.cabA) + 3, xd = X(st.cabD) - 3;
