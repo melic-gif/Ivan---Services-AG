@@ -1,227 +1,91 @@
-// Erstellt alle Grafiken als Platzhalter-Texturen.
-// Später kann man jede Textur durch ein eigenes Bild ersetzen:
-//   this.load.image('ivan', 'assets/ivan.png');  (gleicher Name = wird automatisch verwendet)
+// Erstellt alle Grafiken (in doppelter Auflösung für scharfe Darstellung).
+// Eigene Bilder: in preload() mit dem gleichen Namen laden, z.B.
+//   this.load.image('ivan_front_0', 'assets/ivan.png');
 class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
 
   preload() {
-    // Hier können eigene Bilder geladen werden, z.B.:
-    // this.load.image('ivan', 'assets/ivan.png');
+    // Hier können eigene Bilder geladen werden.
   }
 
   create() {
+    UI.cam(this);
     Save.load();
-    this.makePeople();
-    this.makeCars();
-    this.makeIcons();
-    this.makeMisc();
-    this.scene.start('Menu');
-  }
-
-  gfx() { return this.make.graphics({ x: 0, y: 0 }, false); }
-
-  has(key) { return this.textures.exists(key); }
-
-  // ---------- Personen (von oben gesehen, Blick nach rechts) ----------
-  person(key, shirt, hair, cap) {
-    if (this.has(key)) return;
-    const g = this.gfx();
-    // Schatten
-    g.fillStyle(0x000000, 0.18);
-    g.fillEllipse(17, 18, 30, 30);
-    // Schultern / Körper
-    g.fillStyle(shirt, 1);
-    g.fillEllipse(16, 16, 20, 28);
-    // Arme
-    g.fillStyle(0xf1c27d, 1);
-    g.fillCircle(19, 4, 3.5);
-    g.fillCircle(19, 28, 3.5);
-    // Kopf
-    g.fillStyle(0xf1c27d, 1);
-    g.fillCircle(17, 16, 8);
-    // Haare / Mütze
-    if (cap) {
-      g.fillStyle(cap, 1);
-      g.fillCircle(15, 16, 8);
-      g.fillRoundedRect(17, 10, 10, 12, 4); // Schirm nach vorne
-    } else {
-      g.fillStyle(hair, 1);
-      g.fillCircle(14, 16, 7.5);
-    }
-    g.generateTexture(key, 34, 32);
-    g.destroy();
-  }
-
-  makePeople() {
-    // Ivan: blaues Überkleid, rote Mütze
-    this.person('ivan', 0x2f5fa8, 0x3b2a1a, 0xd62828);
-    const shirts = [0x2a9d8f, 0xe76f51, 0x8338ec, 0xffbe0b, 0x3a86ff, 0x6c757d, 0xff006e, 0x52b788];
-    const hairs = [0x3b2a1a, 0x111111, 0xd4a373, 0x8d5524, 0xbbbbbb, 0x6f1d1b, 0x222222, 0xe9c46a];
-    for (let i = 0; i < shirts.length; i++) this.person('person' + i, shirts[i], hairs[i], null);
-  }
-
-  // ---------- Autos (von oben, Front nach rechts) ----------
-  car(key, color, len = 60, wid = 30) {
-    if (this.has(key)) return;
-    const g = this.gfx();
-    const pad = 4;
-    // Schatten
-    g.fillStyle(0x000000, 0.25);
-    g.fillRoundedRect(pad + 2, pad + 3, len, wid, 8);
-    // Räder
-    g.fillStyle(0x111111, 1);
-    g.fillRect(pad + 8, pad - 2, 12, 6);
-    g.fillRect(pad + len - 20, pad - 2, 12, 6);
-    g.fillRect(pad + 8, pad + wid - 4, 12, 6);
-    g.fillRect(pad + len - 20, pad + wid - 4, 12, 6);
-    // Karosserie
-    g.fillStyle(color, 1);
-    g.fillRoundedRect(pad, pad, len, wid, 8);
-    // Windschutzscheibe & Heckscheibe
-    g.fillStyle(0x9fd3ff, 1);
-    g.fillRoundedRect(pad + len * 0.58, pad + 4, len * 0.14, wid - 8, 3);
-    g.fillStyle(0x7fb8e0, 1);
-    g.fillRoundedRect(pad + len * 0.16, pad + 5, len * 0.1, wid - 10, 3);
-    // Dach
-    const dark = Phaser.Display.Color.IntegerToColor(color).darken(15).color;
-    g.fillStyle(dark, 1);
-    g.fillRoundedRect(pad + len * 0.28, pad + 4, len * 0.29, wid - 8, 4);
-    // Scheinwerfer
-    g.fillStyle(0xfff3b0, 1);
-    g.fillRect(pad + len - 4, pad + 3, 4, 6);
-    g.fillRect(pad + len - 4, pad + wid - 9, 4, 6);
-    g.generateTexture(key, len + pad * 2 + 2, wid + pad * 2 + 2);
-    g.destroy();
-  }
-
-  makeCars() {
-    CUSTOMER_CAR_COLORS.forEach((c, i) => this.car('ccar' + i, c, 60, 30));
-    CARS.forEach((c) => this.car('lux_' + c.key, c.color, c.len, c.key === 'stretch' ? 30 : 32));
-  }
-
-  // ---------- Symbole ----------
-  makeIcons() {
-    let g;
-    // Pizza (gebacken)
-    const pizza = (key, crust, sauce, cheese, dots, dotColor) => {
-      if (this.has(key)) return;
-      g = this.gfx();
-      g.fillStyle(crust, 1); g.fillCircle(14, 14, 13);
-      g.fillStyle(sauce, 1); g.fillCircle(14, 14, 10.5);
-      if (cheese) { g.fillStyle(cheese, 1); g.fillCircle(14, 14, 9); }
-      if (dots) {
-        g.fillStyle(dotColor, 1);
-        [[10, 10], [18, 11], [13, 18], [19, 17], [8, 16]].forEach(([x, y]) => g.fillCircle(x, y, 2.2));
-      }
-      g.generateTexture(key, 28, 28); g.destroy();
+    const tex = (key, w, h, draw, scale = HD) => {
+      if (this.textures.exists(key)) return;
+      const { c, ctx } = Art.canvas(w, h, scale);
+      draw(ctx);
+      Art.addTex(this, key, c);
     };
-    pizza('ic_pizza', 0xd9a05b, 0xd9442b, 0xffd34d, true, 0xb3262e);
-    pizza('ic_raw', 0xf3e2c0, 0xe57a5f, 0xfff1b8, true, 0xc96a6f);
-    pizza('ic_burnt', 0x2b2b2b, 0x1a1a1a, 0x333333, true, 0x111111);
 
-    // Auto-Symbol
-    g = this.gfx();
-    g.fillStyle(0x111111, 1); g.fillCircle(8, 20, 4); g.fillCircle(20, 20, 4);
-    g.fillStyle(0x3b82c4, 1); g.fillRoundedRect(2, 10, 24, 9, 3); g.fillRoundedRect(7, 5, 13, 8, 3);
-    g.fillStyle(0x9fd3ff, 1); g.fillRect(9, 7, 4, 5); g.fillRect(15, 7, 4, 5);
-    g.generateTexture('ic_car', 28, 26); g.destroy();
+    // ---------- Ivan ----------
+    ['front', 'back'].forEach((view) => [0, 1, 2].forEach((f) =>
+      tex(`ivan_${view}_${f}`, 32, 56, (ctx) => Art.drawPerson(ctx, IVAN_SPEC, { view, frame: f }))));
+    tex('ivan_big', 32, 56, (ctx) => Art.drawPerson(ctx, IVAN_SPEC, {}), 8);
+    tex('ivan_face', 32, 25, (ctx) => { ctx.translate(0, 0); Art.drawHeadFront(ctx, IVAN_SPEC, 'happy'); }, 3);
 
-    // Tür
-    g = this.gfx();
-    g.fillStyle(0x6b4226, 1); g.fillRoundedRect(6, 2, 16, 24, 2);
-    g.fillStyle(0x8b5a2b, 1); g.fillRect(9, 5, 10, 8); g.fillRect(9, 15, 10, 8);
-    g.fillStyle(0xffd34d, 1); g.fillCircle(18, 15, 1.8);
-    g.generateTexture('ic_door', 28, 28); g.destroy();
+    // ---------- Kunden ----------
+    CUSTOMER_SPECS.forEach((s, i) => ['happy', 'angry'].forEach((mood) => [0, 1, 2].forEach((f) =>
+      tex(`p${i}_${mood}_${f}`, 32, 56, (ctx) => Art.drawPerson(ctx, s, { frame: f, mood })))));
 
-    // Karton
-    g = this.gfx();
-    g.fillStyle(0xc8a165, 1); g.fillRect(3, 8, 22, 17);
-    g.fillStyle(0xa9844f, 1); g.fillRect(3, 8, 22, 4); g.fillRect(12, 8, 4, 17);
-    g.lineStyle(1, 0x7a5c33, 1); g.strokeRect(3, 8, 22, 17);
-    g.generateTexture('ic_box', 28, 28); g.destroy();
-
-    // Uhr
-    g = this.gfx();
-    g.fillStyle(0x444444, 1); g.fillRect(10, 1, 8, 26);
-    g.fillStyle(0xffffff, 1); g.fillCircle(14, 14, 9);
-    g.lineStyle(2, 0x222222, 1); g.strokeCircle(14, 14, 9);
-    g.lineBetween(14, 14, 14, 8); g.lineBetween(14, 14, 18, 15);
-    g.generateTexture('ic_watch', 28, 28); g.destroy();
-
-    // Münze
-    g = this.gfx();
-    g.fillStyle(0xc9971c, 1); g.fillCircle(12, 12, 11);
-    g.fillStyle(0xf2c94c, 1); g.fillCircle(12, 12, 9);
-    g.fillStyle(0xc9971c, 1); g.fillRect(10, 6, 4, 12);
-    g.generateTexture('ic_coin', 24, 24); g.destroy();
-
-    // Laptop
-    g = this.gfx();
-    g.fillStyle(0x555555, 1); g.fillRoundedRect(4, 3, 20, 14, 2);
-    g.fillStyle(0x9fd3ff, 1); g.fillRect(6, 5, 16, 10);
-    g.fillStyle(0x777777, 1); g.fillRoundedRect(1, 18, 26, 5, 2);
-    g.generateTexture('ic_laptop', 28, 26); g.destroy();
-
-    // Stern
-    g = this.gfx();
-    const star = (cx, cy, r1, r2) => {
-      const pts = [];
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 === 0 ? r1 : r2;
-        const a = -Math.PI / 2 + i * Math.PI / 5;
-        pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
-      }
-      return pts;
-    };
-    g.fillStyle(0xffc107, 1); g.fillPoints(star(16, 16, 15, 6.5), true);
-    g.generateTexture('ic_star', 32, 32); g.clear();
-    g.fillStyle(0x666666, 1); g.fillPoints(star(16, 16, 15, 6.5), true);
-    g.generateTexture('ic_star_off', 32, 32); g.destroy();
-
-    // Werkzeug (Schraubenschlüssel)
-    g = this.gfx();
-    g.fillStyle(0x9aa5b1, 1);
-    g.fillCircle(11, 7, 6.5);
-    g.fillRect(8.5, 9, 5, 17);
-    g.fillStyle(0x333333, 1);
-    g.fillRect(9.5, 0, 3, 6);
-    g.generateTexture('ic_tool', 22, 28); g.destroy();
-
-    // Sprechblase
-    g = this.gfx();
-    g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(2, 2, 40, 32, 8);
-    g.fillTriangle(16, 33, 26, 33, 18, 42);
-    g.lineStyle(2, 0x333333, 1);
-    g.strokeRoundedRect(2, 2, 40, 32, 8);
-    g.generateTexture('bubble', 44, 44); g.destroy();
-
-    // Pfeile für Knöpfe
-    g = this.gfx();
-    g.fillStyle(0x1d1d1d, 1); g.fillTriangle(26, 4, 26, 36, 4, 20);
-    g.generateTexture('tri_left', 30, 40); g.clear();
-    g.fillStyle(0x1d1d1d, 1); g.fillTriangle(4, 4, 4, 36, 26, 20);
-    g.generateTexture('tri_right', 30, 40); g.destroy();
-
-    // Belag-Stücke für die Pizza
-    TOPPINGS.forEach((t) => {
-      g = this.gfx();
-      g.fillStyle(t.color, 1);
-      if (t.key === 'kaese') { g.fillRoundedRect(1, 4, 16, 9, 3); }
-      else if (t.key === 'pilze') { g.fillCircle(9, 7, 7); g.fillStyle(0xa58b68, 1); g.fillRect(7, 9, 4, 7); }
-      else if (t.key === 'peperoni') { g.fillRoundedRect(2, 6, 14, 6, 3); }
-      else if (t.key === 'oliven') { g.fillCircle(9, 9, 6); g.fillStyle(0x6d6d6d, 1); g.fillCircle(9, 9, 2.5); }
-      else if (t.key === 'schinken') { g.fillRoundedRect(1, 2, 16, 13, 5); }
-      else { g.fillCircle(9, 9, 8); g.fillStyle(0x7d1a20, 1); g.fillCircle(6, 7, 1.5); g.fillCircle(11, 11, 1.5); }
-      g.generateTexture('top_' + t.key, 18, 18); g.destroy();
+    // ---------- Autos ----------
+    CUSTOMER_CAR_COLORS.forEach((col, i) => {
+      const style = CUSTOMER_CAR_STYLES[i % CUSTOMER_CAR_STYLES.length];
+      tex('ccar' + i, 92, 44, (ctx) => Art.drawCar(ctx, style, col, 84));
     });
-  }
+    CARS.forEach((c) => tex('lux_' + c.key, c.len + 8, 44, (ctx) => Art.drawCar(ctx, c.style, c.color, c.len)));
 
-  makeMisc() {
-    const g = this.gfx();
-    g.fillStyle(0x9e9e9e, 0.8); g.fillCircle(8, 8, 8);
-    g.generateTexture('smoke', 16, 16); g.clear();
-    g.fillStyle(0xffffff, 1); g.fillCircle(4, 4, 4);
-    g.generateTexture('dot', 8, 8); g.destroy();
+    // ---------- Symbole ----------
+    tex('ic_pizza', 28, 28, (ctx) => Art.icons.pizza(ctx, 'baked'));
+    tex('ic_raw', 28, 28, (ctx) => Art.icons.pizza(ctx, 'raw'));
+    tex('ic_burnt', 28, 28, (ctx) => Art.icons.pizza(ctx, 'burnt'));
+    tex('ic_car', 30, 16, (ctx) => Art.icons.car(ctx));
+    tex('ic_door', 28, 28, (ctx) => Art.icons.door(ctx));
+    tex('ic_box', 28, 28, (ctx) => Art.icons.box(ctx));
+    tex('ic_watch', 28, 28, (ctx) => Art.icons.watch(ctx));
+    tex('ic_coin', 24, 24, (ctx) => Art.icons.coin(ctx));
+    tex('ic_laptop', 28, 24, (ctx) => Art.icons.laptop(ctx));
+    tex('ic_star', 32, 32, (ctx) => Art.icons.star(ctx, true));
+    tex('ic_star_off', 32, 32, (ctx) => Art.icons.star(ctx, false));
+    tex('ic_tool', 28, 28, (ctx) => Art.icons.tool(ctx));
+    tex('ic_anger', 20, 20, (ctx) => Art.icons.anger(ctx));
+    tex('bubble', 40, 44, (ctx) => {
+      ctx.beginPath();
+      ctx.moveTo(8, 2); ctx.lineTo(32, 2); ctx.quadraticCurveTo(38, 2, 38, 8);
+      ctx.lineTo(38, 30); ctx.quadraticCurveTo(38, 36, 32, 36);
+      ctx.lineTo(24, 36); ctx.lineTo(20, 42); ctx.lineTo(16, 36);
+      ctx.lineTo(8, 36); ctx.quadraticCurveTo(2, 36, 2, 30);
+      ctx.lineTo(2, 8); ctx.quadraticCurveTo(2, 2, 8, 2); ctx.closePath();
+      Art.paint(ctx, '#ffffff', OUTLINE, 1.4);
+    });
+    tex('tri_left', 30, 40, (ctx) => Art.poly(ctx, [[26, 4], [26, 36], [4, 20]], '#1d1d1d'));
+    tex('tri_right', 30, 40, (ctx) => Art.poly(ctx, [[4, 4], [4, 36], [26, 20]], '#1d1d1d'));
+    tex('smoke', 16, 16, (ctx) => Art.ell(ctx, 8, 8, 7.5, 7.5, 'rgba(140,140,140,0.85)'));
+    tex('sparkle', 12, 12, (ctx) => Art.poly(ctx, [[6, 0], [7.5, 4.5], [12, 6], [7.5, 7.5], [6, 12], [4.5, 7.5], [0, 6], [4.5, 4.5]], '#fff6c2'));
+
+    Object.keys(Art.items).forEach((k) => tex('item_' + k, 40, 40, (ctx) => Art.items[k](ctx)));
+
+    // Belag-Stücke
+    TOPPINGS.forEach((t) => tex('top_' + t.key, 18, 18, (ctx) => {
+      if (t.key === 'kaese') Art.rr(ctx, 2, 5, 14, 8, 3, t.color, OUTLINE, 0.6);
+      else if (t.key === 'pilze') { Art.ell(ctx, 9, 7, 6.5, 5, t.color, OUTLINE, 0.6); Art.rr(ctx, 7, 9, 4, 6, 1, '#a58b68', OUTLINE, 0.5); }
+      else if (t.key === 'peperoni') Art.rr(ctx, 2, 6, 14, 6, 3, t.color, OUTLINE, 0.6);
+      else if (t.key === 'oliven') { Art.ell(ctx, 9, 9, 5.5, 5.5, t.color, OUTLINE, 0.6); Art.ell(ctx, 9, 9, 2.2, 2.2, '#6d6d6d'); }
+      else if (t.key === 'schinken') Art.rr(ctx, 2, 3, 14, 12, 5, t.color, OUTLINE, 0.6);
+      else { Art.ell(ctx, 9, 9, 7.5, 7.5, t.color, OUTLINE, 0.6); Art.ell(ctx, 6, 7, 1.3, 1.3, '#7d1a20'); Art.ell(ctx, 11.5, 11, 1.3, 1.3, '#7d1a20'); }
+    }));
+
+    // ---------- Welt ----------
+    tex('world_bg', GAME_W, GAME_H, (ctx) => World.drawBackground(ctx));
+    tex('st_counter', L.counter.w + 8, 48, (ctx) => { ctx.translate(4, 13); World.counter(ctx, L.counter.w); });
+    tex('st_prep', L.prep.w + 6, 52, (ctx) => { ctx.translate(3, 1); World.prepTable(ctx, L.prep.w); });
+    tex('st_oven', L.oven.w + 4, 78, (ctx) => { ctx.translate(2, 3); World.oven(ctx, L.oven.w); });
+    tex('st_laptop', L.laptop.w + 6, 66, (ctx) => { ctx.translate(3, 11); World.laptopDesk(ctx, L.laptop.w); });
+    tex('deco_tools', 44, 56, (ctx) => { ctx.translate(2, 11); World.toolCabinet(ctx); });
+    tex('deco_tires', 34, 42, (ctx) => { ctx.translate(1, 2); World.tires(ctx); });
+    tex('deco_sign', 30, 42, (ctx) => World.sign(ctx));
+    tex('deco_plant', 24, 38, (ctx) => World.plant(ctx));
+
+    this.scene.start('Menu');
   }
 }

@@ -1,8 +1,9 @@
 # Ivan macht das schon
 
-Ein 2D-Zeitmanagement-Spiel im Browser. Ivan Knezevic führt einen kleinen Laden
-und macht einfach alles: Pizza backen, Autos reparieren, Türen einbauen und
-Sachen online verkaufen. Mit dem verdienten Geld kauft er Uhren und Luxusautos.
+Ein Zeitmanagement-Spiel im Browser, schräg von oben gesehen (man sieht die
+Gesichter der Figuren). Ivan Knezevic führt einen kleinen Laden und macht einfach
+alles: Pizza backen, Autos reparieren, Türen einbauen und Sachen online verkaufen.
+Mit dem verdienten Geld kauft er in der Luxus-Boutique Uhren und Luxusautos.
 
 Läuft auf PC und iPhone (Handy quer halten).
 
@@ -31,7 +32,10 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
 - **Online:** Am Laptop Foto machen, Titel wählen, Preis festlegen. Später schreiben Käufer – verhandeln!
 - Ivan hat nur zwei Hände: Mit einer Pizza in der Hand kann er nichts anderes erledigen.
 - Die Zeit läuft immer weiter – auch während der Minispiele.
-- Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung und den **Luxus-Shop**.
+- Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung.
+- **Luxus-Boutique:** das schwarz-goldene Gebäude gegenüber. Ivan läuft hin und kauft
+  Uhren (trägt er dann am Handgelenk) und Luxusautos (parken danach auf Ivans Parkplatz).
+  In der Boutique steht die Zeit still. Sie ist auch über das Menü und nach Feierabend erreichbar.
 
 **Steuerung:** Antippen/Klicken = hinlaufen und benutzen.
 Am PC zusätzlich WASD/Pfeiltasten, E/Leertaste = benutzen, ESC = Pause.
@@ -41,14 +45,17 @@ Am PC zusätzlich WASD/Pfeiltasten, E/Leertaste = benutzen, ESC = Pause.
 ```
 index.html                  Startseite, lädt alles
 lib/phaser.min.js           Spiel-Engine Phaser 3 (MIT-Lizenz)
+assets/fonts/               Schrift «Fredoka» (SIL Open Font License)
 src/data.js                 Einstellungen & Daten (Zeiten, Löhne, Uhren, Autos, Gegenstände)
 src/save.js                 Spielstand speichern (im Browser)
 src/sound.js                Töne
+src/art.js                  Zeichnungen: Ivan, Kunden (mit Gesichtern), Autos, Symbole
+src/world.js                Aufteilung der Welt und Zeichnungen von Häusern, Laden, Werkstatt
 src/ui.js                   Knöpfe, Balken, Texte
-src/scenes/BootScene.js     Erstellt alle Grafiken (Platzhalter)
-src/scenes/GameScene.js     Die Spielwelt: Laden, Werkstatt, Strasse, Häuser, Kunden
+src/scenes/BootScene.js     Erstellt alle Grafiken beim Start
+src/scenes/GameScene.js     Die Spielwelt: Kunden, Wegfindung, Ofen, Autos, Häuser, Boutique
 src/scenes/MiniGames.js     Minispiele: Pizza, Auto, Tür, Laptop
-src/scenes/MenuScenes.js    Menü, Anleitung, Tagesabrechnung, Luxus-Shop, Pause
+src/scenes/MenuScenes.js    Menü, Anleitung, Tagesabrechnung, Luxus-Boutique, Pause
 ```
 
 ### Spiel anpassen
@@ -59,17 +66,25 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.pay` – wie viel ein Auftrag bringt
 - `WATCHES` und `CARS` – Uhren und Autos im Luxus-Shop
 
-### Eigene Grafiken einsetzen
+### Aussehen der Figuren ändern
 
-Alle Grafiken sind im Moment Platzhalter, die in `BootScene.js` gezeichnet werden.
-Um eine zu ersetzen, ein Bild in einen Ordner `assets/` legen und in
-`BootScene.preload()` mit dem **gleichen Namen** laden, z.B.:
+Ivan und die Kunden werden in `src/art.js` gezeichnet. Ganz unten stehen
+`IVAN_SPEC` (Haut, Haare, Bart, Hemd, Weste, Hose) und `CUSTOMER_SPECS`
+(10 verschiedene Kunden mit Frisur, Brille, Kleidung). Dort kann man einfach
+Farben und Frisuren ändern.
+
+### Eigene Bilder einsetzen
+
+Alle Grafiken werden beim Start in `BootScene.js` gezeichnet (in doppelter
+Auflösung). Um eine durch ein eigenes Bild zu ersetzen, das Bild in `assets/`
+legen und in `BootScene.preload()` mit dem **gleichen Namen** laden, z.B.:
 
 ```js
-this.load.image('ivan', 'assets/ivan.png');
+this.load.image('ivan_front_0', 'assets/ivan.png');
 ```
 
-Wichtige Namen: `ivan`, `person0`–`person7`, `ccar0`–`ccar6` (Kundenautos),
-`lux_cabrio`, `lux_limo` … (Luxusautos), `ic_pizza`, `ic_raw`, `ic_burnt`, `ic_car`,
-`ic_door`, `ic_box`, `ic_watch`, `ic_coin`, `ic_laptop`.
-Figuren und Autos schauen nach **rechts** (von oben gesehen).
+Wichtige Namen: `ivan_front_0/1/2` und `ivan_back_0/1/2` (Ivan stehend / laufend,
+von vorne / hinten), `p0_happy_0` … (Kunden), `ccar0`–`ccar6` (Kundenautos),
+`lux_cabrio`, `lux_limo` … (Luxusautos), `world_bg` (Hintergrund),
+`st_oven`, `st_counter`, `st_prep`, `st_laptop` (Möbel). Bilder sollten doppelt so
+gross sein wie im Spiel angezeigt.

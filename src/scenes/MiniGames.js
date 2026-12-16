@@ -10,6 +10,7 @@ class MiniScene extends Phaser.Scene {
   }
 
   buildFrame(title, step) {
+    UI.cam(this);
     // Abdunkeln (HUD oben bleibt sichtbar), blockiert Klicks aufs Spiel
     this.add.rectangle(0, 46, GAME_W, GAME_H - 46, 0x000000, 0.5).setOrigin(0).setInteractive();
     UI.panel(this, 150, 56, 660, 474, 0xfdf6e3);
@@ -66,7 +67,12 @@ class PizzaPrepScene extends MiniScene {
     const px = 320, py = 315;
     this.pc = { x: px, y: py };
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.15); g.fillCircle(px + 4, py + 6, 122);
+    g.fillStyle(0xb07a45, 1); g.fillRoundedRect(178, 168, 284, 296, 22);
+    g.fillStyle(0xc08a52, 1); g.fillRoundedRect(184, 172, 272, 286, 20);
+    g.lineStyle(2, 0xa06c3a, 0.5);
+    for (let y = 196; y < 450; y += 26) g.lineBetween(196, y, 444, y);
+    g.lineStyle(3, 0x3b2b22, 0.9); g.strokeRoundedRect(178, 168, 284, 296, 22);
+    g.fillStyle(0x000000, 0.18); g.fillCircle(px + 4, py + 7, 122);
     g.fillStyle(0xd9a05b, 1); g.fillCircle(px, py, 122);
     g.fillStyle(0xe8b96f, 1); g.fillCircle(px, py, 110);
     g.fillStyle(0xd9442b, 1); g.fillCircle(px, py, 100);
@@ -141,32 +147,30 @@ class CarRepairScene extends MiniScene {
       fontStyle: 'bold italic', backgroundColor: '#ffffff', padding: { x: 10, y: 6 },
     }).setOrigin(0.5);
 
-    // Grosses Auto (von oben)
+    // Grosses Auto (Seitenansicht)
+    const key = 'bigcar_' + this.params.carIdx;
+    if (!this.textures.exists(key)) {
+      const { c, ctx } = Art.canvas(92, 44, 8);
+      Art.drawCar(ctx, CUSTOMER_CAR_STYLES[this.params.carIdx % CUSTOMER_CAR_STYLES.length], CUSTOMER_CAR_COLORS[this.params.carIdx], 84);
+      Art.addTex(this, key, c);
+    }
     const g = this.add.graphics();
-    const cx = 480, cy = 290, len = 360, wid = 160;
-    const x = cx - len / 2, y = cy - wid / 2;
-    g.fillStyle(0x000000, 0.2); g.fillRoundedRect(x + 6, y + 8, len, wid, 30);
-    g.fillStyle(0x111111, 1);
-    [[x + 40, y - 14], [x + len - 100, y - 14], [x + 40, y + wid - 10], [x + len - 100, y + wid - 10]]
-      .forEach(([wx, wy]) => g.fillRoundedRect(wx, wy, 60, 24, 6));
-    g.fillStyle(this.params.carColor, 1); g.fillRoundedRect(x, y, len, wid, 30);
-    g.fillStyle(0x9fd3ff, 1); g.fillRoundedRect(x + len * 0.56, y + 16, len * 0.13, wid - 32, 10);
-    g.fillStyle(0x7fb8e0, 1); g.fillRoundedRect(x + len * 0.12, y + 20, len * 0.1, wid - 40, 8);
-    g.fillStyle(Phaser.Display.Color.IntegerToColor(this.params.carColor).darken(15).color, 1);
-    g.fillRoundedRect(x + len * 0.25, y + 16, len * 0.3, wid - 32, 12);
-    g.fillStyle(0xfff3b0, 1); g.fillRect(x + len - 8, y + 18, 8, 22); g.fillRect(x + len - 8, y + wid - 40, 8, 22);
+    g.fillStyle(0xcfd8dc, 1); g.fillRoundedRect(178, 364, 604, 34, 8);
+    g.fillStyle(0x607d8b, 1); g.fillRoundedRect(250, 384, 460, 10, 3);
+    this.add.image(480, 300, key).setScale(0.5);
+    const U = (ux, uy) => ({ x: 296 + ux * 4, y: 212 + uy * 4 });
 
     // Teile zum Antippen
     const parts = [
-      { key: 'reifen', name: 'Reifen', x: x + len - 70, y: y - 2 },
-      { key: 'oel', name: 'Motor', x: x + len - 42, y: cy },
-      { key: 'batterie', name: 'Batterie', x: x + len - 140, y: cy + 10 },
-      { key: 'auspuff', name: 'Auspuff', x: x + 18, y: y + wid - 20 },
+      { key: 'reifen', name: 'Reifen', ...U(71.2, 34.2), ly: 28 },
+      { key: 'oel', name: 'Motor', ...U(75, 23), ly: -42 },
+      { key: 'batterie', name: 'Batterie', ...U(87, 28.5), ly: 28 },
+      { key: 'auspuff', name: 'Auspuff', ...U(2, 35), ly: 28 },
     ];
     this.hotspots = parts.map((p) => {
       const c = this.add.container(p.x, p.y);
-      const ring = this.add.circle(0, 0, 24, 0xffffff, 0.35).setStrokeStyle(3, 0x1d1d1d);
-      const lbl = UI.text(this, 0, 32, p.name, 13, '#1d1d1d', { fontStyle: 'bold', backgroundColor: '#ffffffcc', padding: { x: 3, y: 1 } }).setOrigin(0.5, 0);
+      const ring = this.add.circle(0, 0, 21, 0xffffff, 0.35).setStrokeStyle(3, 0x1d1d1d);
+      const lbl = UI.text(this, 0, p.ly, p.name, 13, '#1d1d1d', { fontStyle: 'bold', backgroundColor: '#ffffffcc', padding: { x: 3, y: 1 } }).setOrigin(0.5, 0);
       c.add([ring, lbl]);
       c.setSize(56, 56).setInteractive({ useHandCursor: true });
       c.on('pointerdown', () => this.tapPart(p, c));
@@ -270,9 +274,14 @@ class DoorInstallScene extends MiniScene {
     this.dir = 0;
     this.holdT = 0;
 
-    // Türrahmen
+    // Hauswand und Türrahmen
     const fx = 480, fy = 336;
     const g = this.add.graphics();
+    const wallCol = Phaser.Display.Color.HexStringToColor(L.buildings[this.params.houseNum - 1].wall).color;
+    g.fillStyle(wallCol, 1); g.fillRoundedRect(180, 176, 600, 326, 10);
+    g.fillStyle(0x000000, 0.06);
+    for (let y = 190; y < 500; y += 22) for (let x = 190 + ((y / 22) % 2) * 20; x < 770; x += 40) g.fillRect(x, y, 36, 2);
+    g.fillStyle(0xbdbdbd, 1); g.fillRect(180, 474, 600, 28);
     g.fillStyle(0xe0d6c3, 1); g.fillRect(fx - 100, fy - 140, 200, 280);
     g.fillStyle(0x2b2b2b, 1); g.fillRect(fx - 78, fy - 126, 156, 266);
     g.lineStyle(10, 0xfafafa, 1); g.strokeRect(fx - 84, fy - 132, 168, 276);
@@ -421,9 +430,9 @@ class LaptopScene extends MiniScene {
 
   makeItem(x, y) {
     const c = this.add.container(x, y);
-    const r = this.add.rectangle(0, 0, 96, 66, this.item.color).setStrokeStyle(3, 0x1d1d1d);
-    const t = UI.text(this, 0, 0, this.item.name, 14, '#ffffff', { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3, align: 'center', wordWrap: { width: 90 } }).setOrigin(0.5);
-    c.add([r, t]);
+    const img = UI.img(this, 0, -6, 'item_' + this.item.key, 1.9);
+    const t = UI.text(this, 0, 36, this.item.name, 13, '#1d1d1d', { fontStyle: 'bold', backgroundColor: '#ffffffcc', padding: { x: 4, y: 1 } }).setOrigin(0.5);
+    c.add([img, t]);
     return c;
   }
 
@@ -474,7 +483,8 @@ class LaptopScene extends MiniScene {
     const it = this.item;
     this.price = Math.round((it.min + it.max) / 2);
     const info = UI.text(this, 480, 205, `Ähnliche Inserate: ${it.min}–${it.max} Fr.`, 17, '#555555').setOrigin(0.5);
-    const name = UI.text(this, 480, 240, it.name, 20, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5);
+    const name = UI.text(this, 520, 240, it.name, 20, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0, 0.5);
+    this.layer.add(UI.img(this, 490, 240, 'item_' + it.key, 1));
     this.priceText = UI.text(this, 480, 300, fmtMoney(this.price), 40, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5);
     this.layer.add([info, name, this.priceText]);
     const steps = [[-10, 300], [-1, 390], [1, 570], [10, 660]];

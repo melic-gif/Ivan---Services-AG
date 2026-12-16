@@ -1,64 +1,133 @@
 // ============================================================
-//  Hauptspiel: eine zusammenhängende Welt (Draufsicht)
-//  Laden mit Theke, Ofen, Arbeitstisch, Laptop | Werkstatt |
-//  Ivans Parkplatz | Trottoir | Strasse | Häuser
+//  Hauptspiel – eine zusammenhängende Welt (schräg von oben)
+//  oben: Häuser + Luxus-Boutique | Strasse |
+//  unten: Laden (Theke, Ofen, Arbeitstisch, Laptop) | Werkstatt | Parkplatz
 // ============================================================
 
-const L = {
-  hudH: 46,
-  // Laden (Aussenmasse) und Wände
-  shop: { x: 20, y: 50, w: 440, h: 252 },
-  inside: { x1: 28, x2: 452, y1: 58, y2: 294 },
-  counter: { x: 40, y: 268, w: 200, h: 26 },
-  counterSpot: { x: 140, y: 250 },
-  prep: { x: 36, y: 64, w: 84, h: 50 },
-  prepSpot: { x: 78, y: 136 },
-  oven: { x: 150, y: 60, w: 112, h: 56 },
-  ovenSpot: { x: 206, y: 138 },
-  ovenSlots: [{ x: 182, y: 86 }, { x: 230, y: 86 }],
-  laptop: { x: 336, y: 64, w: 100, h: 50 },
-  laptopSpot: { x: 386, y: 136 },
-  boxPos: { x: 302, y: 88 },
-  doorIn: { x: 400, y: 274 },
-  doorOut: { x: 400, y: 324 },
-  // Werkstatt
-  bays: [{ cx: 528, cy: 150 }, { cx: 644, cy: 150 }],
-  baySpotY: 254,
-  // Ivans Parkplatz für Luxusautos
-  luxSlots: [{ x: 752, y: 112 }, { x: 832, y: 112 }, { x: 912, y: 112 }, { x: 752, y: 234 }, { x: 832, y: 234 }, { x: 912, y: 234 }],
-  // Trottoir & Strasse
-  queueY: 328,
-  queueX: [210, 165, 120, 75],
-  benchX: [262, 302, 342],
-  roadMid: 388,
-  // Häuser auf der anderen Strassenseite
-  houses: [{ cx: 120, color: 0xb5523b }, { cx: 360, color: 0x5b7db1 }, { cx: 600, color: 0x7a9e59 }, { cx: 840, color: 0x9c6644 }],
-  houseY: 448, houseW: 180, houseH: 92, houseSpotY: 434,
-};
+// ---------- Wegfindung (Raster + A*) ----------
+class PathGrid {
+  constructor(blockers, cell = 8, padX = 9, padY = 5) {
+    this.cell = cell;
+    this.cols = Math.ceil(GAME_W / cell);
+    this.rows = Math.ceil(GAME_H / cell);
+    this.blocked = new Uint8Array(this.cols * this.rows);
+    for (let cy = 0; cy < this.rows; cy++) {
+      for (let cx = 0; cx < this.cols; cx++) {
+        const x = cx * cell + cell / 2, y = cy * cell + cell / 2;
+        let b = x < 8 || x > GAME_W - 8 || y < 200 || y > GAME_H - 4;
+        for (const [bx, by, bw, bh] of blockers) {
+          if (x >= bx - padX && x < bx + bw + padX && y >= by - padY && y < by + bh + padY) { b = true; break; }
+        }
+        this.blocked[cy * this.cols + cx] = b ? 1 : 0;
+      }
+    }
+  }
+
+  free(cx, cy) { return cx >= 0 && cy >= 0 && cx < this.cols && cy < this.rows && !this.blocked[cy * this.cols + cx]; }
+  freeAt(x, y) { return this.free(Math.floor(x / this.cell), Math.floor(y / this.cell)); }
+
+  nearestFree(cx, cy) {
+    if (this.free(cx, cy)) return [cx, cy];
+    for (let r = 1; r < 30; r++) {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        if (this.free(cx + dx, cy + dy)) return [cx + dx, cy + dy];
+      }
+    }
+    return [cx, cy];
+  }
+
+  los(ax, ay, bx, by) {
+    const d = Math.hypot(bx - ax, by - ay);
+    const n = Math.ceil(d / (this.cell / 2));
+    for (let i = 1; i < n; i++) {
+      const x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
+      if (!this.freeAt(x, y)) return false;
+    }
+    return true;
+  }
+
+  find(sx, sy, tx, ty) {
+    const c = this.cell, cols = this.cols;
+    const [scx, scy] = this.nearestFree(Math.floor(sx / c), Math.floor(sy / c));
+    const [tcx, tcy] = this.nearestFree(Math.floor(tx / c), Math.floor(ty / c));
+    const goalExact = this.freeAt(tx, ty);
+    const start = scy * cols + scx, goal = tcy * cols + tcx;
+    const g = new Float32Array(cols * this.rows).fill(Infinity);
+    const came = new Int32Array(cols * this.rows).fill(-1);
+    const closed = new Uint8Array(cols * this.rows);
+    const open = [start];
+    g[start] = 0;
+    const h = (i) => { const x = i % cols, y = (i / cols) | 0; const dx = Math.abs(x - tcx), dy = Math.abs(y - tcy); return (dx + dy) + (Math.SQRT2 - 2) * Math.min(dx, dy); };
+    const f = new Float32Array(cols * this.rows).fill(Infinity);
+    f[start] = h(start);
+    let found = false, guard = 0;
+    while (open.length && guard++ < 20000) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (f[open[i]] < f[open[bi]]) bi = i;
+      const cur = open[bi];
+      open[bi] = open[open.length - 1]; open.pop();
+      if (cur === goal) { found = true; break; }
+      if (closed[cur]) continue;
+      closed[cur] = 1;
+      const x = cur % cols, y = (cur / cols) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (!this.free(nx, ny)) continue;
+        if (dx && dy && (!this.free(x + dx, y) || !this.free(x, y + dy))) continue;
+        const ni = ny * cols + nx;
+        if (closed[ni]) continue;
+        const ng = g[cur] + (dx && dy ? Math.SQRT2 : 1);
+        if (ng < g[ni]) { g[ni] = ng; came[ni] = cur; f[ni] = ng + h(ni); open.push(ni); }
+      }
+    }
+    if (!found) return null;
+    const cells = [];
+    for (let i = goal; i !== -1; i = came[i]) cells.push(i);
+    cells.reverse();
+    const pts = cells.map((i) => ({ x: (i % cols) * c + c / 2, y: ((i / cols) | 0) * c + c / 2 }));
+    pts[0] = { x: sx, y: sy };
+    if (goalExact) pts[pts.length - 1] = { x: tx, y: ty };
+    // Glätten
+    const out = [pts[0]];
+    let a = 0;
+    while (a < pts.length - 1) {
+      let b = pts.length - 1;
+      while (b > a + 1 && !this.los(pts[a].x, pts[a].y, pts[b].x, pts[b].y)) b--;
+      out.push(pts[b]);
+      a = b;
+    }
+    out.shift();
+    return out;
+  }
+}
 
 class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
   create() {
+    UI.cam(this);
     this.sv = Save.data;
     this.day = this.sv.day;
-    this.pmult = Math.max(0.6, 1 - (this.day - 1) * 0.04);   // Geduld wird mit jedem Tag kürzer
+    this.pmult = Math.max(0.6, 1 - (this.day - 1) * 0.04);
     this.elapsed = 0;
     this.ended = false;
     this.pendingEnd = false;
     this.busy = false;
-    this.carry = null;          // { type: 'raw' | 'baked', order }
-    this.orders = [];           // alle aktiven Aufträge
-    this.people = [];           // sichtbare Kunden (auch die, die gerade gehen)
-    this.queue = [];            // Kunden an der Theke (noch nicht angenommen)
+    this.carry = null;
+    this.orders = [];
+    this.people = [];
+    this.queue = [];
     this.bench = [null, null, null];
     this.oven = [null, null];
     this.bays = [null, null];
-    this.unlisted = [];         // Online-Gegenstände, die noch inseriert werden müssen
-    this.listings = [];         // laufende Inserate
-    this.messages = [];         // Käufer-Nachrichten
+    this.unlisted = [];
+    this.listings = [];
+    this.messages = [];
     this.stats = { earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 } };
     this.spawnIn = 1.2;
+    this.trafficIn = 2;
     this.nextId = 1;
     this.path = [];
     this.onArrive = null;
@@ -67,263 +136,206 @@ class GameScene extends Phaser.Scene {
     this.warnT = 0;
     this.smokeT = 0;
     this.usedKeyboard = false;
+    this.walkT = 0;
+    this.ivanView = 'front';
+    this.ivanFlip = false;
 
-    this.drawWorld();
-    this.createColliders();
-    this.createStations();
-    this.createHouses();
-    this.parkLuxuryCars();
+    this.grid = new PathGrid(BLOCKERS);
+    this.buildWorld();
     this.createIvan();
     this.createHUD();
     this.setupInput();
 
+    const onRes = () => this.onResume();
+    this.events.on('resume', onRes);
+    this.events.once('shutdown', () => this.events.off('resume', onRes));
     this.toast(`Tag ${this.day} – der Laden ist offen!`);
-    this.events.once('shutdown', () => { this.tweens.killAll(); this.time.removeAllEvents(); });
   }
 
   // ============================================================
-  //  Welt zeichnen
+  //  Welt
   // ============================================================
-  drawWorld() {
-    const g = this.add.graphics().setDepth(0);
-    // Wiese als Hintergrund
-    g.fillStyle(0x8fbf6a, 1); g.fillRect(0, 46, GAME_W, GAME_H - 46);
+  buildWorld() {
+    UI.img(this, 0, 0, 'world_bg').setOrigin(0).setDepth(0);
 
-    // Ladenboden (Holz)
-    g.fillStyle(0xd9b98c, 1); g.fillRect(20, 50, 440, 252);
-    g.lineStyle(1, 0xc4a271, 1);
-    for (let x = 28; x < 452; x += 32) g.lineBetween(x, 58, x, 294);
-    for (let y = 58; y < 294; y += 32) g.lineBetween(28, y, 452, y);
+    const st = (key, x, base, baseFrac) => UI.img(this, x, base, key).setOrigin(0.5, baseFrac).setDepth(base);
+    st('st_counter', L.counter.x + L.counter.w / 2, L.counter.base, 45 / 48);
+    st('st_prep', L.prep.cx, L.prep.base, 51 / 52);
+    st('st_oven', L.oven.cx, L.oven.base, 77 / 78);
+    st('st_laptop', L.laptop.cx, L.laptop.base, 65 / 66);
+    st('deco_tools', 496, 536, 55 / 56);
+    st('deco_tires', 684, 536, 39 / 42);
+    st('deco_sign', 471, 312, 40 / 42);
+    st('deco_plant', 440, 530, 36 / 38);
 
-    // Ladenwände
-    g.fillStyle(0x5a4636, 1);
-    g.fillRect(20, 50, 440, 8);            // oben
-    g.fillRect(20, 50, 8, 252);            // links
-    g.fillRect(452, 50, 8, 252);           // rechts
-    g.fillRect(20, 294, 350, 8);           // unten links
-    g.fillRect(430, 294, 30, 8);           // unten rechts
-    // Türmatte
-    g.fillStyle(0x7a5c3a, 1); g.fillRect(372, 284, 56, 10);
-
-    // Logo auf dem Boden
-    UI.text(this, 240, 196, 'IVANS ALLES-SERVICE', 22, '#000000', { fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0.12).setDepth(1);
-
-    // Theke
-    g.fillStyle(0x8b5a2b, 1); g.fillRect(L.counter.x, L.counter.y, L.counter.w, L.counter.h);
-    g.fillStyle(0xa9713d, 1); g.fillRect(L.counter.x, L.counter.y, L.counter.w, 6);
-    g.lineStyle(2, 0x4e3218, 1); g.strokeRect(L.counter.x, L.counter.y, L.counter.w, L.counter.h);
-    UI.text(this, L.counter.x + L.counter.w / 2, L.counter.y + 15, 'THEKE', 12, '#f4e1c1', { fontStyle: 'bold' }).setOrigin(0.5).setDepth(2);
-
-    // Werkstatt-Platz
-    g.fillStyle(0x6b6b6b, 1); g.fillRect(466, 50, 238, 252);
-    g.lineStyle(3, 0xffffff, 0.85);
-    L.bays.forEach((b) => {
-      g.lineBetween(b.cx - 48, 66, b.cx - 48, 232);
-      g.lineBetween(b.cx + 48, 66, b.cx + 48, 232);
-      g.lineBetween(b.cx - 48, 66, b.cx + 48, 66);
+    // Pizzas im Ofen + Balken darüber
+    this.ovenImgs = L.ovenSlots.map((s) => UI.img(this, s.x, s.y, 'ic_raw', 0.85).setDepth(L.oven.base + 1).setVisible(false));
+    this.ovenBars = L.ovenSlots.map((s) => {
+      const b = UI.bar(this, s.x - 16, 372, 32, 6);
+      b.bg.setDepth(L.oven.base + 2); b.fill.setDepth(L.oven.base + 2); b.setVisible(false);
+      return b;
     });
-    UI.text(this, 586, 286, 'WERKSTATT', 13, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5).setAlpha(0.8).setDepth(1);
 
-    // Ivans Parkplatz
-    g.fillStyle(0x474747, 1); g.fillRect(708, 50, 252, 252);
-    g.lineStyle(3, 0xe0b23a, 0.9);
-    [712, 792, 872, 952].forEach((x) => { g.lineBetween(x, 58, x, 166); g.lineBetween(x, 180, x, 290); });
-    UI.text(this, 832, 173, 'IVANS PARKPLATZ', 12, '#e0b23a', { fontStyle: 'bold' }).setOrigin(0.5).setDepth(1);
+    // Laptop: Kiste mit Sachen und Nachrichten-Hinweis
+    this.boxImg = UI.img(this, L.laptop.cx + 36, L.laptop.base - 40, 'ic_box', 0.8).setDepth(L.laptop.base + 1);
+    this.boxText = UI.text(this, L.laptop.cx + 36, L.laptop.base - 62, '', 11, '#ffffff', { fontStyle: 'bold', backgroundColor: '#6d4c41', padding: { x: 4, y: 1 } })
+      .setOrigin(0.5).setDepth(L.laptop.base + 2);
+    this.laptopAlert = this.add.container(L.laptop.cx - 4, L.laptop.base - 72).setDepth(2000).setVisible(false);
+    this.laptopAlert.add([
+      this.add.circle(0, 0, 9, 0xe53935).setStrokeStyle(2, 0xffffff),
+      UI.text(this, 0, 0, '!', 14, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5),
+    ]);
+    this.tweens.add({ targets: this.laptopAlert, y: this.laptopAlert.y - 4, duration: 400, yoyo: true, repeat: -1 });
 
-    // Trottoir
-    g.fillStyle(0xc9c9c9, 1); g.fillRect(0, 302, GAME_W, 50);
-    g.lineStyle(1, 0xb0b0b0, 1);
-    for (let x = 0; x < GAME_W; x += 40) g.lineBetween(x, 302, x, 352);
-    // Abholbank
-    g.fillStyle(0x8b5a2b, 1); g.fillRoundedRect(244, 338, 118, 9, 3);
-    UI.text(this, 302, 350, 'Abholung', 10, '#555555').setOrigin(0.5, 0).setDepth(1);
+    // Antippbare Zonen
+    this.stationZone(L.counter.x, 300, L.counter.w, 60, 'counter');
+    this.stationZone(L.prep.cx - L.prep.w / 2, 398, L.prep.w, 52, 'prep');
+    this.stationZone(L.oven.cx - L.oven.w / 2, 372, L.oven.w, 78, 'oven');
+    this.stationZone(L.laptop.cx - L.laptop.w / 2, 384, L.laptop.w, 66, 'laptop');
+    L.bays.forEach((b, i) => this.stationZone(b.cx - 54, 360, 108, 90, 'bay' + i));
 
-    // Strasse
-    g.fillStyle(0x3f3f3f, 1); g.fillRect(0, 352, GAME_W, 72);
-    g.fillStyle(0xffffff, 0.9);
-    for (let x = 0; x < GAME_W; x += 44) g.fillRect(x + 8, 386, 24, 4);
-    // Fussgängerstreifen vor der Ladentür
-    g.fillStyle(0x3f3f3f, 1); g.fillRect(376, 354, 48, 68);
-    g.fillStyle(0xffffff, 0.95);
-    for (let y = 356; y < 420; y += 12) g.fillRect(378, y, 44, 7);
+    // Häuser & Boutique
+    this.houses = [];
+    L.buildings.forEach((b, i) => {
+      this.stationZone(b.cx - L.bW / 2, L.bTop, L.bW, 166, b.type === 'boutique' ? 'boutique' : 'house' + i);
+      if (b.type !== 'house') return;
+      const glow = this.add.rectangle(b.cx, 169, 30, 50, 0xffd166, 0.0).setDepth(5);
+      this.houses.push({ idx: i, num: i + 1, cx: b.cx, job: null, marker: null, glow, newDoor: null });
+    });
+    const bq = L.buildings[3];
+    this.boutiqueSpot = { x: bq.cx + 52, y: L.doorSpotY };
+    // Glitzern an der Boutique
+    this.time.addEvent({
+      delay: 700, loop: true, callback: () => {
+        const s = UI.img(this, bq.cx - 98 + rand(14, 140), rand(130, 184), 'sparkle', rand(0.6, 1.1)).setDepth(6).setAlpha(0);
+        this.tweens.add({ targets: s, alpha: 1, angle: 90, duration: 400, yoyo: true, onComplete: () => s.destroy() });
+      },
+    });
 
-    // Trottoir gegenüber
-    g.fillStyle(0xc9c9c9, 1); g.fillRect(0, 424, GAME_W, 24);
+    // Luxusautos auf Ivans Parkplatz
+    this.luxSprites = [];
+    this.parkLuxuryCars();
+
+    // Abendstimmung
+    this.evening = this.add.rectangle(0, 46, GAME_W, GAME_H - 46, 0xff8c42, 0).setOrigin(0).setDepth(9000);
+
+    // Tastatur-Hinweis
+    this.hint = UI.text(this, 0, 0, 'E', 12, '#ffffff', { fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 5, y: 1 } })
+      .setOrigin(0.5).setDepth(8000).setVisible(false);
   }
 
-  createColliders() {
-    const rects = [
-      [20, 50, 440, 8], [20, 50, 8, 252], [452, 50, 8, 252],
-      [20, 294, 350, 8], [430, 294, 30, 8],
-      [L.counter.x, L.counter.y - 2, L.counter.w, L.counter.h + 2],
-      [L.prep.x, L.prep.y, L.prep.w, L.prep.h],
-      [L.oven.x, L.oven.y, L.oven.w, L.oven.h],
-      [L.laptop.x, L.laptop.y, L.laptop.w, L.laptop.h],
-      [L.boxPos.x - 16, L.boxPos.y - 16, 32, 32],
-    ];
-    L.houses.forEach((h) => rects.push([h.cx - L.houseW / 2, L.houseY, L.houseW, L.houseH]));
-    this.walls = rects.map(([x, y, w, h]) => {
-      const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false);
-      this.physics.add.existing(r, true);
-      return r;
-    });
-    this.physics.world.setBounds(0, 48, GAME_W, GAME_H - 48);
-  }
-
-  // Zone, die man antippen kann
   stationZone(x, y, w, h, id) {
     const z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
     z.setData('station', id);
     return z;
   }
 
-  createStations() {
-    const g = this.add.graphics().setDepth(2);
-    // Arbeitstisch
-    g.fillStyle(0xbfc5cc, 1); g.fillRoundedRect(L.prep.x, L.prep.y, L.prep.w, L.prep.h, 4);
-    g.lineStyle(2, 0x6c757d, 1); g.strokeRoundedRect(L.prep.x, L.prep.y, L.prep.w, L.prep.h, 4);
-    g.fillStyle(0xd9a05b, 1); g.fillCircle(L.prep.x + 30, L.prep.y + 25, 15);
-    g.fillStyle(0xd9442b, 1); g.fillCircle(L.prep.x + 30, L.prep.y + 25, 11);
-    g.fillStyle(0xffd34d, 1); g.fillCircle(L.prep.x + 64, L.prep.y + 16, 6);
-    g.fillStyle(0xb3262e, 1); g.fillCircle(L.prep.x + 66, L.prep.y + 34, 6);
-    UI.text(this, L.prep.x + L.prep.w / 2, L.prep.y + L.prep.h + 3, 'Pizza belegen', 11, '#3b2a1a', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(2);
-
-    // Ofen
-    g.fillStyle(0xa0522d, 1); g.fillRoundedRect(L.oven.x, L.oven.y, L.oven.w, L.oven.h, 6);
-    g.lineStyle(2, 0x5a2d16, 1); g.strokeRoundedRect(L.oven.x, L.oven.y, L.oven.w, L.oven.h, 6);
-    g.lineStyle(1, 0x7a3e1f, 1);
-    for (let y = L.oven.y + 10; y < L.oven.y + L.oven.h; y += 10) g.lineBetween(L.oven.x + 2, y, L.oven.x + L.oven.w - 2, y);
-    g.fillStyle(0x2b1a10, 1); g.fillRoundedRect(L.oven.x + 10, L.oven.y + 8, L.oven.w - 20, 38, 14);
-    g.fillStyle(0xff7b00, 0.35); g.fillRoundedRect(L.oven.x + 14, L.oven.y + 30, L.oven.w - 28, 12, 6);
-    UI.text(this, L.oven.x + L.oven.w / 2, L.oven.y + L.oven.h + 3, 'Ofen', 11, '#3b2a1a', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(2);
-
-    // Pizzas im Ofen + Balken
-    this.ovenImgs = L.ovenSlots.map((s) => this.add.image(s.x, s.y, 'ic_raw').setDepth(3).setVisible(false));
-    this.ovenBars = L.ovenSlots.map((s) => {
-      const b = UI.bar(this, s.x - 18, s.y + 18, 36, 6);
-      b.bg.setDepth(4); b.fill.setDepth(4); b.setVisible(false);
-      return b;
-    });
-
-    // Laptop-Tisch
-    g.fillStyle(0x9c6b3e, 1); g.fillRoundedRect(L.laptop.x, L.laptop.y, L.laptop.w, L.laptop.h, 4);
-    g.lineStyle(2, 0x5e3b1c, 1); g.strokeRoundedRect(L.laptop.x, L.laptop.y, L.laptop.w, L.laptop.h, 4);
-    this.add.image(L.laptop.x + 50, L.laptop.y + 24, 'ic_laptop').setScale(1.5).setDepth(3);
-    UI.text(this, L.laptop.x + L.laptop.w / 2, L.laptop.y + L.laptop.h + 3, 'Laptop', 11, '#3b2a1a', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(2);
-    // Nachrichten-Hinweis
-    this.laptopAlert = this.add.container(L.laptop.x + L.laptop.w - 6, L.laptop.y + 6).setDepth(6).setVisible(false);
-    const ac = this.add.circle(0, 0, 10, 0xe53935).setStrokeStyle(2, 0xffffff);
-    const at = UI.text(this, 0, 0, '!', 15, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
-    this.laptopAlert.add([ac, at]);
-    this.tweens.add({ targets: this.laptopAlert, scale: 1.25, duration: 400, yoyo: true, repeat: -1 });
-
-    // Kiste mit Online-Sachen
-    this.boxImg = this.add.image(L.boxPos.x, L.boxPos.y, 'ic_box').setScale(1.2).setDepth(3);
-    this.boxText = UI.text(this, L.boxPos.x, L.boxPos.y + 18, '', 11, '#3b2a1a', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(3);
-
-    // Antippbare Zonen
-    this.stationZone(L.counter.x, L.counter.y - 30, L.counter.w, L.counter.h + 30, 'counter');
-    this.stationZone(L.prep.x, L.prep.y, L.prep.w, L.prep.h + 16, 'prep');
-    this.stationZone(L.oven.x, L.oven.y, L.oven.w, L.oven.h + 16, 'oven');
-    this.stationZone(L.boxPos.x - 18, L.laptop.y, L.laptop.x + L.laptop.w - (L.boxPos.x - 18), L.laptop.h + 16, 'laptop');
-    L.bays.forEach((b, i) => this.stationZone(b.cx - 48, 66, 96, 200, 'bay' + i));
-
-    // Tastatur-Hinweis
-    this.hint = UI.text(this, 0, 0, '[E]', 13, '#ffffff', { fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 4, y: 1 } })
-      .setOrigin(0.5).setDepth(8000).setVisible(false);
-  }
-
-  createHouses() {
-    const g = this.add.graphics().setDepth(2);
-    this.houses = L.houses.map((h, i) => {
-      const x = h.cx - L.houseW / 2, y = L.houseY;
-      // Dach
-      g.fillStyle(h.color, 1); g.fillRect(x, y, L.houseW, L.houseH);
-      const dark = Phaser.Display.Color.IntegerToColor(h.color).darken(18).color;
-      g.fillStyle(dark, 1); g.fillRect(x, y + L.houseH / 2 - 2, L.houseW, 4);
-      g.lineStyle(2, 0x2b2b2b, 0.8); g.strokeRect(x, y, L.houseW, L.houseH);
-      // Kamin
-      g.fillStyle(0x6d4c41, 1); g.fillRect(x + L.houseW - 36, y + 12, 14, 14);
-      UI.text(this, h.cx + 52, y + 64, 'Nr. ' + (i + 1), 12, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5).setDepth(3);
-      // Tür (oben, zur Strasse)
-      const door = this.add.rectangle(h.cx, y + 4, 30, 9, 0x4e342e).setStrokeStyle(1, 0x000000).setDepth(3);
-      this.stationZone(x, y - 14, L.houseW, L.houseH + 14, 'house' + i);
-      return { idx: i, num: i + 1, cx: h.cx, job: null, marker: null, door };
-    });
-  }
-
   parkLuxuryCars() {
+    this.luxSprites.forEach((s) => s.destroy());
+    this.luxSprites = [];
     const cars = this.sv.cars;
     if (!cars.length) {
-      UI.text(this, 832, 112, 'Hier parkieren\nbald deine\nLuxusautos', 13, '#bdbdbd', { align: 'center', fontStyle: 'italic' }).setOrigin(0.5).setDepth(1);
+      this.luxSprites.push(UI.text(this, 832, 440, 'Hier parkieren bald\ndeine Luxusautos', 13, '#9e9e9e', { align: 'center', fontStyle: 'italic' }).setOrigin(0.5).setDepth(1));
       return;
     }
     cars.slice(0, L.luxSlots.length).forEach((key, i) => {
       const s = L.luxSlots[i];
-      this.add.image(s.x, s.y, 'lux_' + key).setAngle(-90).setDepth(s.y);
+      const c = CARS.find((x) => x.key === key);
+      const sc = Math.min(1, 112 / (c.len + 8));
+      const img = UI.img(this, s.x, s.y, 'lux_' + key, sc).setOrigin(0.5, 0.93).setDepth(s.y);
+      this.luxSprites.push(img);
     });
   }
 
   createIvan() {
-    this.ivan = this.physics.add.image(140, 196, 'ivan');
-    this.ivan.body.setCircle(11, 6, 5);
-    this.ivan.setCollideWorldBounds(true);
-    this.physics.add.collider(this.ivan, this.walls);
-    this.ivanName = UI.text(this, 0, 0, 'Ivan', 11, '#ffffff', { fontStyle: 'bold', stroke: '#000000', strokeThickness: 3 }).setOrigin(0.5);
-    this.carryIcon = this.add.image(0, 0, 'ic_pizza').setVisible(false);
+    this.feet = this.add.zone(420, 482, 16, 8);
+    this.physics.add.existing(this.feet);
+    this.feet.body.setCollideWorldBounds(true);
+    this.physics.world.setBounds(4, 198, GAME_W - 8, GAME_H - 200);
+    this.walls = BLOCKERS.map(([x, y, w, h]) => {
+      const r = this.add.rectangle(x + w / 2, y + h / 2, w, h).setVisible(false);
+      this.physics.add.existing(r, true);
+      return r;
+    });
+    this.physics.add.collider(this.feet, this.walls);
+
+    this.ivan = UI.img(this, 0, 0, 'ivan_front_0').setOrigin(0.5, 1);
+    this.ivanName = UI.text(this, 0, 0, 'Ivan', 10, '#ffffff', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 3 }).setOrigin(0.5, 0);
+    this.carryIcon = UI.img(this, 0, 0, 'ic_pizza', 0.9).setVisible(false);
+    this.watchDot = this.add.circle(0, 0, 1.9, 0xffffff).setStrokeStyle(1, 0x2b2118).setVisible(false);
+    this.refreshWatch();
+  }
+
+  refreshWatch() {
     const w = WATCHES.find((x) => x.key === this.sv.watch);
-    this.watchDot = this.add.circle(0, 0, 3.4, w ? w.color : 0xffffff).setStrokeStyle(1.5, 0x222222).setVisible(!!w);
+    this.watchDot.setVisible(!!w);
+    if (w) this.watchDot.setFillStyle(w.color);
   }
 
   // ============================================================
-  //  HUD (oben)
+  //  HUD
   // ============================================================
   createHUD() {
     const D = 10000;
-    this.add.rectangle(0, 0, GAME_W, 46, 0x1f2430).setOrigin(0).setDepth(D);
-    this.hudDay = UI.text(this, 12, 4, 'Tag ' + this.day, 14, '#ffd166', { fontStyle: 'bold' }).setDepth(D);
-    this.hudClock = UI.text(this, 12, 22, '08:00', 17, '#ffffff', { fontStyle: 'bold' }).setDepth(D);
+    const g = this.add.graphics().setDepth(D);
+    g.fillStyle(0x1f2430, 1); g.fillRect(0, 0, GAME_W, 46);
+    g.fillStyle(0xe0b23a, 1); g.fillRect(0, 45, GAME_W, 2);
+    const chip = (x, w) => { g.fillStyle(0x2c3240, 1); g.fillRoundedRect(x, 6, w, 34, 10); };
+    chip(52, 64); chip(124, 120); chip(252, 182); chip(442, 108); chip(558, 110); chip(676, 152);
 
-    this.add.image(96, 23, 'ic_coin').setDepth(D);
-    this.hudMoney = UI.text(this, 112, 12, '', 18, '#ffe066', { fontStyle: 'bold' }).setDepth(D);
+    // Ivans Gesicht
+    g.fillStyle(0xe0b23a, 1); g.fillCircle(25, 23, 19);
+    g.fillStyle(0x9cc98a, 1); g.fillCircle(25, 23, 17);
+    const face = this.add.image(25, 25, 'ivan_face').setScale(1.05 / 3).setDepth(D);
+    const mask = this.make.graphics({}, false); mask.fillCircle(25, 23, 17);
+    face.setMask(mask.createGeometryMask());
 
-    UI.text(this, 250, 14, 'Ofen', 14, '#bbbbbb', { fontStyle: 'bold' }).setDepth(D);
+    this.hudDay = UI.text(this, 84, 9, 'Tag ' + this.day, 11, '#ffd166', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(D);
+    this.hudClock = UI.text(this, 84, 21, '08:00', 15, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5, 0).setDepth(D);
+
+    UI.img(this, 142, 23, 'ic_coin', 0.95).setDepth(D);
+    this.hudMoney = UI.text(this, 158, 13, '', 16, '#ffe066', { fontStyle: 'bold' }).setDepth(D);
+
+    UI.text(this, 262, 15, 'Ofen', 12, '#b0bec5', { fontStyle: 'bold' }).setDepth(D);
     this.hudOven = [0, 1].map((i) => {
-      const x = 300 + i * 78;
-      const icon = this.add.image(x, 23, 'ic_raw').setDepth(D).setScale(0.9);
-      const bar = UI.bar(this, x + 16, 23, 44, 10);
+      const x = 310 + i * 66;
+      const icon = UI.img(this, x, 23, 'ic_raw', 0.8).setDepth(D);
+      const bar = UI.bar(this, x + 13, 23, 36, 9);
       bar.bg.setDepth(D); bar.fill.setDepth(D);
       return { icon, bar };
     });
 
-    this.add.image(476, 23, 'ic_laptop').setDepth(D);
-    this.hudMsgBadge = this.add.circle(491, 12, 8, 0xe53935).setDepth(D);
-    this.hudMsg = UI.text(this, 491, 12, '0', 11, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5).setDepth(D);
-    this.add.image(522, 23, 'ic_box').setDepth(D);
-    this.hudBox = UI.text(this, 538, 14, '0', 15, '#ffffff', { fontStyle: 'bold' }).setDepth(D);
+    UI.img(this, 466, 23, 'ic_laptop', 0.9).setDepth(D);
+    this.hudMsgBadge = this.add.circle(480, 13, 7, 0xe53935).setDepth(D);
+    this.hudMsg = UI.text(this, 480, 13, '0', 10, '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5).setDepth(D);
+    UI.img(this, 506, 23, 'ic_box', 0.85).setDepth(D);
+    this.hudBox = UI.text(this, 522, 14, '0', 14, '#ffffff', { fontStyle: 'bold' }).setDepth(D);
 
-    UI.text(this, 580, 14, 'Hände:', 14, '#bbbbbb', { fontStyle: 'bold' }).setDepth(D);
-    this.hudCarry = this.add.image(650, 23, 'ic_pizza').setDepth(D).setVisible(false);
-    this.hudCarryTxt = UI.text(this, 636, 14, 'frei', 14, '#ffffff').setDepth(D);
+    UI.text(this, 568, 15, 'Hände', 12, '#b0bec5', { fontStyle: 'bold' }).setDepth(D);
+    this.hudCarry = UI.img(this, 634, 23, 'ic_pizza', 0.85).setDepth(D).setVisible(false);
+    this.hudCarryTxt = UI.text(this, 616, 14, 'frei', 13, '#ffffff').setDepth(D);
 
-    const w = WATCHES.find((x) => x.key === this.sv.watch);
-    if (w) {
-      this.add.image(700, 23, 'ic_watch').setDepth(D).setTint(w.color);
-      UI.text(this, 716, 15, w.name, 12, '#e0b23a', { fontStyle: 'bold' }).setDepth(D);
-    }
+    this.hudWatchIcon = UI.img(this, 694, 23, 'ic_watch', 0.85).setDepth(D);
+    this.hudWatch = UI.text(this, 708, 15, '', 11, '#e0b23a', { fontStyle: 'bold' }).setDepth(D);
+    this.refreshHudWatch();
 
-    this.pauseBtn = UI.button(this, 920, 23, 56, 32, 'II', () => this.openPause(), { color: 0x90a4ae, size: 16 }).setDepth(D + 1);
+    this.pauseBtn = UI.button(this, 922, 23, 52, 32, 'II', () => this.openPause(), { color: 0x90a4ae, size: 15 }).setDepth(D + 1);
 
-    // Meldungen in der Mitte oben
-    this.toastText = UI.text(this, GAME_W / 2, 62, '', 16, '#ffffff', {
-      fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 10, y: 5 }, align: 'center',
+    this.toastText = UI.text(this, GAME_W / 2, 56, '', 15, '#ffffff', {
+      fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 12, y: 6 }, align: 'center',
     }).setOrigin(0.5, 0).setDepth(9500).setAlpha(0);
+  }
+
+  refreshHudWatch() {
+    const w = WATCHES.find((x) => x.key === this.sv.watch);
+    this.hudWatchIcon.setAlpha(w ? 1 : 0.3);
+    this.hudWatch.setText(w ? w.name : 'keine Uhr').setColor(w ? '#e0b23a' : '#78909c');
   }
 
   toast(msg) {
     this.toastText.setText(msg).setAlpha(1);
     if (this.toastTween) this.toastTween.stop();
-    this.toastTween = this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2200, duration: 500 });
+    this.toastTween = this.tweens.add({ targets: this.toastText, alpha: 0, delay: 2300, duration: 500 });
   }
 
   // ============================================================
@@ -340,7 +352,7 @@ class GameScene extends Phaser.Scene {
   }
 
   onPointer(p, over) {
-    if (this.busy || this.ended || p.y < L.hudH) return;
+    if (this.busy || this.ended || p.worldY < L.hudH) return;
     const hit = over.find((o) => o.getData && (o.getData('station') || o.getData('order')));
     if (hit) {
       const st = hit.getData('station');
@@ -355,25 +367,17 @@ class GameScene extends Phaser.Scene {
         return;
       }
     }
-    this.walkTo(p.worldX, Math.max(60, p.worldY), null);
-  }
-
-  isInside(x, y) {
-    return x > L.inside.x1 && x < L.inside.x2 && y > L.inside.y1 && y < L.inside.y2;
+    this.walkTo(p.worldX, p.worldY, null);
   }
 
   walkTo(x, y, cb) {
-    const iv = this.ivan;
-    const path = [];
-    const from = this.isInside(iv.x, iv.y);
-    const to = this.isInside(x, y);
-    if (from && !to) path.push({ ...L.doorIn }, { ...L.doorOut });
-    if (!from && to) path.push({ ...L.doorOut }, { ...L.doorIn });
-    path.push({ x, y });
-    this.path = path;
+    const f = this.feet;
+    const path = this.grid.find(f.x, f.y, x, y);
+    this.path = path || [];
     this.onArrive = cb;
     this.stuckT = 0;
-    this.lastPos = { x: iv.x, y: iv.y };
+    this.lastPos = { x: f.x, y: f.y };
+    if (!this.path.length && cb) cb();
   }
 
   stationSpot(id) {
@@ -381,20 +385,21 @@ class GameScene extends Phaser.Scene {
     if (id === 'prep') return L.prepSpot;
     if (id === 'oven') return L.ovenSpot;
     if (id === 'laptop') return L.laptopSpot;
-    if (id.startsWith('bay')) { const b = L.bays[+id.slice(3)]; return { x: b.cx, y: L.baySpotY }; }
-    if (id.startsWith('house')) { const h = this.houses[+id.slice(5)]; return { x: h.cx, y: L.houseSpotY }; }
-    return { x: this.ivan.x, y: this.ivan.y };
+    if (id === 'boutique') return this.boutiqueSpot;
+    if (id.startsWith('bay')) return { x: L.bays[+id.slice(3)].cx, y: L.baySpotY };
+    if (id.startsWith('house')) return { x: L.buildings[+id.slice(5)].cx, y: L.doorSpotY };
+    return { x: this.feet.x, y: this.feet.y };
   }
 
   allStations() {
-    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'house3'];
+    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'boutique'];
   }
 
   nearestStation(r) {
     let best = null, bd = r;
     for (const id of this.allStations()) {
       const s = this.stationSpot(id);
-      const d = Phaser.Math.Distance.Between(this.ivan.x, this.ivan.y, s.x, s.y);
+      const d = Phaser.Math.Distance.Between(this.feet.x, this.feet.y, s.x, s.y);
       if (d < bd) { bd = d; best = id; }
     }
     return best;
@@ -402,16 +407,16 @@ class GameScene extends Phaser.Scene {
 
   tryInteractNear() {
     if (this.busy || this.ended) return;
-    const st = this.nearestStation(48);
+    const st = this.nearestStation(46);
     if (st) this.interact(st);
     else this.toast('Hier gibt es nichts zu tun – geh näher ran.');
   }
 
   updateIvan(dt) {
-    const iv = this.ivan;
+    const f = this.feet, body = f.body;
     const speed = CFG.ivanSpeed;
     if (this.busy || this.ended) {
-      iv.setVelocity(0);
+      body.setVelocity(0);
     } else {
       let vx = 0, vy = 0;
       const k = this.keys, c = this.cursors;
@@ -422,55 +427,61 @@ class GameScene extends Phaser.Scene {
       if (vx || vy) {
         this.path = []; this.onArrive = null;
         const len = Math.hypot(vx, vy);
-        iv.setVelocity(vx / len * speed, vy / len * speed);
+        body.setVelocity(vx / len * speed, vy / len * speed);
       } else if (this.path.length) {
         const t = this.path[0];
-        const dx = t.x - iv.x, dy = t.y - iv.y;
+        const dx = t.x - f.x, dy = t.y - f.y;
         const d = Math.hypot(dx, dy);
-        if (d <= Math.max(6, speed * dt)) {
-          iv.body.reset(t.x, t.y);
+        if (d <= Math.max(5, speed * dt)) {
+          body.reset(t.x, t.y);
           this.path.shift();
           if (!this.path.length) {
             const cb = this.onArrive; this.onArrive = null;
-            if (cb) cb();
+            if (cb) { this.ivanView = 'back'; cb(); }
           }
         } else {
-          iv.setVelocity(dx / d * speed, dy / d * speed);
+          body.setVelocity(dx / d * speed, dy / d * speed);
           this.stuckT += dt;
-          if (this.stuckT > 0.35) {
-            const moved = Math.hypot(iv.x - this.lastPos.x, iv.y - this.lastPos.y);
+          if (this.stuckT > 0.4) {
+            const moved = Math.hypot(f.x - this.lastPos.x, f.y - this.lastPos.y);
             if (moved < 3) {
               const fin = this.path[this.path.length - 1];
-              const df = Math.hypot(fin.x - iv.x, fin.y - iv.y);
+              const df = Math.hypot(fin.x - f.x, fin.y - f.y);
               const cb = this.onArrive;
-              this.path = []; this.onArrive = null; iv.setVelocity(0);
-              if (cb && df < 44) cb();
+              this.path = []; this.onArrive = null; body.setVelocity(0);
+              if (cb && df < 40) { this.ivanView = 'back'; cb(); }
             }
             this.stuckT = 0;
-            this.lastPos = { x: iv.x, y: iv.y };
+            this.lastPos = { x: f.x, y: f.y };
           }
         }
       } else {
-        iv.setVelocity(0);
+        body.setVelocity(0);
       }
     }
-    const v = iv.body.velocity;
-    if (v.length() > 5) iv.rotation = Math.atan2(v.y, v.x);
-    iv.setDepth(iv.y);
-    this.ivanName.setPosition(iv.x, iv.y + 22).setDepth(iv.y + 1);
-    this.carryIcon.setPosition(iv.x, iv.y - 26).setDepth(iv.y + 2);
-    // Uhr am linken Handgelenk
-    const ox = 2, oy = -12;
-    const cos = Math.cos(iv.rotation), sin = Math.sin(iv.rotation);
-    this.watchDot.setPosition(iv.x + ox * cos - oy * sin, iv.y + ox * sin + oy * cos).setDepth(iv.y + 1);
 
-    // [E]-Hinweis für Tastatur
+    // Animation
+    const v = body.velocity;
+    const moving = v.length() > 5;
+    if (moving) {
+      this.walkT += dt;
+      if (Math.abs(v.y) > Math.abs(v.x) * 0.8) this.ivanView = v.y < 0 ? 'back' : 'front';
+      else this.ivanView = 'front';
+      if (Math.abs(v.x) > 5) this.ivanFlip = v.x < 0;
+    } else this.walkT = 0;
+    const frame = moving ? (Math.floor(this.walkT / 0.14) % 2) + 1 : 0;
+    const bob = moving ? Math.abs(Math.sin(this.walkT * 22)) * -1.2 : 0;
+    const x = f.x, y = f.y + 4;
+    this.ivan.setTexture(`ivan_${this.ivanView}_${frame}`).setPosition(x, y + bob).setFlipX(this.ivanFlip).setDepth(y);
+    this.ivanName.setPosition(x, y + 2).setDepth(y + 1);
+    this.carryIcon.setPosition(x, y - 64 + bob).setDepth(y + 3);
+    const side = (this.ivanView === 'back') !== this.ivanFlip ? 1 : -1;
+    this.watchDot.setPosition(x + side * 9.1, y - 14 + bob).setDepth(y + 2);
+
     if (this.usedKeyboard && !this.busy) {
-      const st = this.nearestStation(48);
-      if (st) {
-        const s = this.stationSpot(st);
-        this.hint.setPosition(s.x, s.y + 24).setVisible(true);
-      } else this.hint.setVisible(false);
+      const st = this.nearestStation(46);
+      if (st) { const s = this.stationSpot(st); this.hint.setPosition(s.x, s.y + 18).setVisible(true); }
+      else this.hint.setVisible(false);
     } else this.hint.setVisible(false);
   }
 
@@ -493,27 +504,36 @@ class GameScene extends Phaser.Scene {
 
   spawnCustomer() {
     const type = this.pickJobType();
-    const order = { id: this.nextId++, type, state: 'queue', working: false };
+    // möglichst ein Gesicht, das gerade nicht schon da ist
+    const used = new Set(this.people.map((o) => o.look));
+    const free = CUSTOMER_SPECS.map((_, i) => i).filter((i) => !used.has(i));
+    const look = free.length ? pick(free) : randInt(0, CUSTOMER_SPECS.length - 1);
+    const order = { id: this.nextId++, type, state: 'queue', working: false, look, mood: 'happy', walkT: rand(0, 1) };
     order.patienceMax = CFG.queuePatience * this.pmult;
     order.patience = order.patienceMax;
     if (type === 'pizza') order.toppings = shuffle(TOPPINGS).slice(0, randInt(1, 3));
     if (type === 'car') { order.problem = pick(CAR_PROBLEMS); order.carIdx = randInt(0, CUSTOMER_CAR_COLORS.length - 1); }
     if (type === 'online') order.item = pick(SELL_ITEMS);
 
-    const iconKey = { pizza: 'ic_pizza', car: 'ic_car', door: 'ic_door', online: 'ic_box' }[type];
-    const c = this.add.container(-30, L.queueY);
-    const body = this.add.image(0, 0, 'person' + randInt(0, 7));
-    const bubble = this.add.image(0, -50, 'bubble');
-    const icon = this.add.image(0, -54, iconKey).setScale(0.95);
-    c.add([body, bubble, icon]);
-    const bar = UI.bar(this, -18, -21, 36, 6, c);
-    c.setSize(40, 100);
+    const c = this.add.container(-24, L.queueY);
+    const body = UI.img(this, 0, 0, `p${order.look}_happy_0`).setOrigin(0.5, 1);
+    const bubble = UI.img(this, 0, -78, 'bubble');
+    let icon;
+    if (type === 'online') icon = UI.img(this, 0, -86, 'item_' + order.item.key, 0.55);
+    else if (type === 'car') icon = UI.img(this, 0, -86, 'ic_car', 0.9);
+    else icon = UI.img(this, 0, -86, type === 'pizza' ? 'ic_pizza' : 'ic_door', 0.75);
+    const anger = UI.img(this, 12, -50, 'ic_anger', 0.8).setVisible(false);
+    c.add([body, bubble, icon, anger]);
+    const bar = UI.bar(this, -14, -70, 28, 5, c);
+    c.setSize(34, 110);
     c.setInteractive({ useHandCursor: true });
+    c.input.hitArea.y = -55;
     c.setData('order', order);
     order.cust = c;
     order.custBody = body;
     order.custBubble = [bubble, icon];
     order.custBar = bar;
+    order.custAnger = anger;
     order.ty = L.queueY;
     this.orders.push(order);
     this.people.push(order);
@@ -522,11 +542,12 @@ class GameScene extends Phaser.Scene {
   }
 
   layoutQueue() {
-    this.queue.forEach((o, i) => { o.tx = L.queueX[i]; o.ty = L.queueY; });
+    const n = L.queueX.length;
+    this.queue.forEach((o, i) => { o.tx = i < n ? L.queueX[i] : L.queueX[n - 1] - (i - n + 1) * 40; o.ty = L.queueY; });
   }
 
   speech(container, text, color = '#1d1d1d') {
-    const t = UI.text(this, 0, -84, text, 12, color, {
+    const t = UI.text(this, 0, -112, text, 11, color, {
       fontStyle: 'bold', backgroundColor: '#ffffff', padding: { x: 5, y: 3 },
     }).setOrigin(0.5);
     container.add(t);
@@ -535,10 +556,12 @@ class GameScene extends Phaser.Scene {
 
   customerLeave(o, happy, say) {
     o.leaving = true;
-    o.tx = -60;
-    o.ty = 344;
+    o.tx = -50;
+    o.ty = L.leaveY;
+    o.mood = happy ? 'happy' : 'angry';
     o.custBubble.forEach((b) => b.setVisible(false));
     o.custBar.setVisible(false);
+    o.custAnger.setVisible(!happy);
     o.cust.disableInteractive();
     if (say) this.speech(o.cust, say, happy ? '#2e7d32' : '#c62828');
   }
@@ -550,23 +573,37 @@ class GameScene extends Phaser.Scene {
       const dx = o.tx - c.x, dy = o.ty - c.y;
       const d = Math.hypot(dx, dy);
       const step = CFG.customerSpeed * dt;
+      let frame = 0;
       if (d > step) {
         c.x += dx / d * step;
         c.y += dy / d * step;
-        o.custBody.rotation = Math.atan2(dy, dx);
+        o.walkT += dt;
+        frame = (Math.floor(o.walkT / 0.16) % 2) + 1;
+        o.custBody.setFlipX(dx < 0);
       } else {
         c.x = o.tx; c.y = o.ty;
         if (o.leaving) { c.destroy(); this.people.splice(i, 1); continue; }
-        o.custBody.angle = -90;
       }
-      c.setDepth(c.y + 1);
+      // Stimmung: wird ungeduldig
+      if (!o.leaving) {
+        const angry = o.patience / o.patienceMax < 0.3 && this.patienceActive(o);
+        o.mood = angry ? 'angry' : 'happy';
+        o.custAnger.setVisible(angry);
+      }
+      o.custBody.setTexture(`p${o.look}_${o.mood}_${frame}`);
+      o.custBody.y = frame ? -Math.abs(Math.sin(o.walkT * 20)) : 0;
+      c.setDepth(c.y);
     }
+  }
+
+  patienceActive(o) {
+    return o.state === 'queue' || (o.type === 'pizza' && ['needPrep', 'prepared', 'baking', 'ready'].includes(o.state));
   }
 
   luxuryComment(o) {
     const pool = [];
     if (this.sv.watch) pool.push('Schöne Uhr, Ivan!', 'Mit der Uhr bist du nie zu spät!');
-    if (this.sv.cars.length) pool.push('Wow, ist das dein Auto da draussen?', 'Ivan, du fährst ja wie ein König!');
+    if (this.sv.cars.length) pool.push('Wow, ist das dein Auto da drüben?', 'Ivan, du fährst ja wie ein König!');
     if (!pool.length || Math.random() > 0.35) return;
     pool.push('Läuft gut bei dir, oder?');
     this.speech(o.cust, pick(pool), '#6a4c93');
@@ -581,6 +618,7 @@ class GameScene extends Phaser.Scene {
     if (id === 'prep') return this.usePrep();
     if (id === 'oven') return this.useOven();
     if (id === 'laptop') return this.useLaptop();
+    if (id === 'boutique') return this.openBoutique();
     if (id.startsWith('bay')) return this.useCar(+id.slice(3));
     if (id.startsWith('house')) return this.useHouse(+id.slice(5));
   }
@@ -599,7 +637,7 @@ class GameScene extends Phaser.Scene {
   acceptOrder(o) {
     if (o.type === 'pizza') {
       const slot = this.bench.indexOf(null);
-      if (slot < 0) return this.toast('Die Abholbank ist voll – zuerst Pizzas abgeben!');
+      if (slot < 0) return this.toast('Bei der Abholung ist kein Platz mehr – zuerst Pizzas abgeben!');
       this.bench[slot] = o;
       o.benchSlot = slot;
       o.tx = L.benchX[slot];
@@ -644,14 +682,21 @@ class GameScene extends Phaser.Scene {
     this.luxuryComment(o);
   }
 
+  earn(amount) {
+    this.sv.money += amount;
+    this.sv.totalEarned += amount;
+    this.stats.earned += amount;
+    Save.save();
+  }
+
   completeOrder(o, amount, x, y) {
     o.state = 'done';
-    this.stats.earned += amount;
+    this.earn(amount);
     this.stats.happy++;
     this.stats.served[o.type]++;
     const i = this.orders.indexOf(o);
     if (i >= 0) this.orders.splice(i, 1);
-    UI.floatText(this, x, y, '+' + fmtMoney(amount), '#ffe066', 20);
+    UI.floatText(this, x, y, '+' + fmtMoney(amount), '#ffe066', 18);
     Sfx.cash(this);
   }
 
@@ -668,10 +713,10 @@ class GameScene extends Phaser.Scene {
       this.bench[o.benchSlot] = null;
       this.customerLeave(o, false, 'Wo bleibt meine Pizza?!');
     } else if (o.type === 'car') {
-      UI.floatText(this, o.car.x, o.car.y - 40, 'Hup! Hup!', '#ff8a80');
+      UI.floatText(this, o.car.x, o.car.y - 60, 'Hup! Hup!', '#ff8a80');
       this.carLeave(o, false);
     } else if (o.type === 'door') {
-      UI.floatText(this, o.house.cx, L.houseY + 30, 'Kunde verärgert!', '#ff8a80');
+      UI.floatText(this, o.house.cx, 120, 'Kunde verärgert!', '#ff8a80');
       this.clearHouseMarker(o.house);
     }
     o.state = 'cancelled';
@@ -684,12 +729,26 @@ class GameScene extends Phaser.Scene {
     this.busy = true;
     if (order) order.working = true;
     this.path = []; this.onArrive = null;
-    this.ivan.setVelocity(0);
+    this.feet.body.setVelocity(0);
     this.scene.launch(key, Object.assign({}, payload, {
       day: this.day,
       onDone: (res) => { this.busy = false; if (order) order.working = false; onDone(res); },
       onCancel: () => { this.busy = false; if (order) order.working = false; this.toast('Abgebrochen – später weitermachen.'); },
     }));
+  }
+
+  // ---------- Boutique ----------
+  openBoutique() {
+    if (this.busy) return;
+    this.toast('Willkommen in der Luxus-Boutique!');
+    this.scene.pause();
+    this.scene.launch('Shop', { inGame: true });
+  }
+
+  onResume() {
+    this.parkLuxuryCars();
+    this.refreshWatch();
+    this.refreshHudWatch();
   }
 
   // ---------- Pizza ----------
@@ -749,7 +808,7 @@ class GameScene extends Phaser.Scene {
     const ratio = o.patience / o.patienceMax;
     const amount = CFG.pay.pizza + Math.round(CFG.pay.pizza * 0.5 * ratio);
     this.bench[o.benchSlot] = null;
-    this.completeOrder(o, amount, o.cust.x, o.cust.y - 70);
+    this.completeOrder(o, amount, o.cust.x, o.cust.y - 100);
     this.customerLeave(o, true, 'Mmmh, danke!');
   }
 
@@ -768,7 +827,7 @@ class GameScene extends Phaser.Scene {
         sl.burnt = true;
         this.stats.burnt++;
         Sfx.bad(this);
-        UI.floatText(this, L.oven.x + L.oven.w / 2, L.oven.y + 20, 'Verbrannt!', '#ff5252');
+        UI.floatText(this, L.oven.cx, 380, 'Verbrannt!', '#ff5252');
         this.toast('Pizza verbrannt! Neu belegen und wegräumen.');
         if (sl.order.state !== 'cancelled') sl.order.state = 'needPrep';
       }
@@ -779,15 +838,13 @@ class GameScene extends Phaser.Scene {
       if (st.warn) warn = true;
       if (sl.burnt) burning = true;
     });
-    // Warnton
     this.warnT -= dt;
     if (warn && this.warnT <= 0) { Sfx.beep(this); this.warnT = 0.5; }
-    // Rauch
     this.smokeT -= dt;
     if (burning && this.smokeT <= 0) {
       this.smokeT = 0.25;
-      const s = this.add.image(L.oven.x + rand(30, 80), L.oven.y + 20, 'smoke').setDepth(7).setAlpha(0.8);
-      this.tweens.add({ targets: s, y: s.y - 40, x: s.x + rand(-10, 10), alpha: 0, scale: 2, duration: 1200, onComplete: () => s.destroy() });
+      const s = UI.img(this, L.oven.cx + rand(-20, 20), 380, 'smoke').setDepth(L.oven.base + 3).setAlpha(0.8);
+      this.tweens.add({ targets: s, y: s.y - 40, x: s.x + rand(-10, 10), alpha: 0, scale: 1, duration: 1200, onComplete: () => s.destroy() });
     }
   }
 
@@ -802,23 +859,23 @@ class GameScene extends Phaser.Scene {
   // ---------- Auto ----------
   spawnCar(o, b) {
     const bay = L.bays[b];
-    const c = this.add.container(-60, L.roadMid);
-    const img = this.add.image(0, 0, 'ccar' + o.carIdx);
-    const icon = this.add.image(0, -62, 'ic_tool').setVisible(false);
+    const c = this.add.container(-70, L.laneLow);
+    const img = UI.img(this, 0, 0, 'ccar' + o.carIdx).setOrigin(0.5, 0.93);
+    const icon = UI.img(this, 0, -60, 'ic_tool', 0.85).setVisible(false);
     c.add([img, icon]);
-    const bar = UI.bar(this, -20, -46, 40, 6, c);
+    const bar = UI.bar(this, -18, -44, 36, 6, c);
     bar.setVisible(false);
-    c.setSize(60, 90);
+    c.setSize(96, 60);
     c.setInteractive({ useHandCursor: true });
+    c.input.hitArea.y = -30;
     c.setData('station', 'bay' + b);
-    c.setDepth(L.roadMid);
+    c.setDepth(L.laneLow);
     o.car = c; o.carImg = img; o.carBar = bar; o.carIcon = icon;
-    this.tweens.add({ targets: icon, y: -68, duration: 500, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: icon, y: -66, duration: 500, yoyo: true, repeat: -1 });
     this.tweens.chain({
       tweens: [
-        { targets: c, x: bay.cx, duration: (bay.cx + 60) / 260 * 1000, ease: 'Sine.easeOut' },
-        { targets: img, angle: -90, duration: 300 },
-        { targets: c, y: bay.cy, duration: 900, ease: 'Sine.easeInOut', onUpdate: () => c.setDepth(c.y) },
+        { targets: c, x: bay.cx, duration: (bay.cx + 70) / 260 * 1000, ease: 'Sine.easeOut' },
+        { targets: c, y: bay.base, duration: 1000, ease: 'Sine.easeInOut', onUpdate: () => c.setDepth(c.y) },
       ],
       onComplete: () => {
         if (o.state === 'carArriving') { o.state = 'waitRepair'; icon.setVisible(true); bar.setVisible(true); }
@@ -835,9 +892,8 @@ class GameScene extends Phaser.Scene {
     if (!happy) Sfx.horn(this);
     this.tweens.chain({
       tweens: [
-        { targets: c, y: L.roadMid, duration: 800, ease: 'Sine.easeInOut' },
-        { targets: o.carImg, angle: 0, duration: 300 },
-        { targets: c, x: GAME_W + 80, duration: (GAME_W + 80 - c.x) / 300 * 1000, ease: 'Sine.easeIn' },
+        { targets: c, y: L.laneLow, duration: 900, ease: 'Sine.easeInOut', onUpdate: () => c.setDepth(c.y) },
+        { targets: c, x: GAME_W + 90, duration: (GAME_W + 90 - c.x) / 300 * 1000, ease: 'Sine.easeIn' },
       ],
       onComplete: () => c.destroy(),
     });
@@ -848,49 +904,71 @@ class GameScene extends Phaser.Scene {
     if (!o) return this.toast('Hier steht kein Auto.');
     if (o.state !== 'waitRepair') return this.toast('Das Auto kommt gleich…');
     if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
-    this.openMini('CarRepair', o, { problem: o.problem, carColor: CUSTOMER_CAR_COLORS[o.carIdx] }, (res) => {
+    this.openMini('CarRepair', o, { problem: o.problem, carIdx: o.carIdx }, (res) => {
       const ratio = o.patience / o.patienceMax;
       const amount = Math.round(CFG.pay.car * (0.7 + 0.3 * res.quality) + CFG.pay.car * 0.3 * ratio);
-      this.completeOrder(o, amount, o.car.x, o.car.y - 50);
+      this.completeOrder(o, amount, o.car.x, o.car.y - 70);
       this.carLeave(o, true);
+    });
+  }
+
+  // Autos, die einfach vorbeifahren
+  updateTraffic(dt) {
+    this.trafficIn -= dt;
+    if (this.trafficIn > 0) return;
+    this.trafficIn = rand(4, 10);
+    const idx = randInt(0, CUSTOMER_CAR_COLORS.length - 1);
+    const leftward = Math.random() < 0.6;
+    const y = leftward ? L.laneHigh : L.laneLow;
+    const img = UI.img(this, leftward ? GAME_W + 60 : -60, y, 'ccar' + idx).setOrigin(0.5, 0.93).setFlipX(leftward).setDepth(y);
+    this.tweens.add({
+      targets: img, x: leftward ? -60 : GAME_W + 60, duration: (GAME_W + 120) / rand(140, 220) * 1000,
+      onComplete: () => img.destroy(),
     });
   }
 
   // ---------- Tür ----------
   showHouseMarker(h) {
-    const m = this.add.container(h.cx - 40, L.houseY + 46).setDepth(600);
-    const bubble = this.add.image(0, 0, 'bubble');
-    const icon = this.add.image(0, -4, 'ic_door');
+    const m = this.add.container(h.cx, 112).setDepth(600);
+    const bubble = UI.img(this, 0, 0, 'bubble');
+    const icon = UI.img(this, 0, -8, 'ic_door', 0.8);
     m.add([bubble, icon]);
-    const bar = UI.bar(this, -20, 30, 40, 6, m);
+    const bar = UI.bar(this, -14, 8, 28, 5, m);
     h.marker = m;
     h.markerBar = bar;
     h.markerTween = this.tweens.add({ targets: m, y: m.y - 5, duration: 450, yoyo: true, repeat: -1 });
-    h.door.setFillStyle(0xffd166);
-    h.doorTween = this.tweens.add({ targets: h.door, alpha: 0.35, duration: 400, yoyo: true, repeat: -1 });
+    h.glow.setFillStyle(0xffd166, 0.55);
+    h.glowTween = this.tweens.add({ targets: h.glow, alpha: 0.2, duration: 400, yoyo: true, repeat: -1 });
   }
 
   clearHouseMarker(h) {
     if (h.markerTween) h.markerTween.stop();
-    if (h.doorTween) h.doorTween.stop();
+    if (h.glowTween) h.glowTween.stop();
     if (h.marker) h.marker.destroy();
     h.marker = null;
     h.job = null;
-    h.door.setAlpha(1).setFillStyle(0x4e342e);
+    h.glow.setFillStyle(0xffd166, 0).setAlpha(1);
   }
 
   useHouse(i) {
-    const h = this.houses[i];
+    const h = this.houses.find((x) => x.idx === i);
+    if (!h) return;
     if (!h.job) return this.toast(`Haus Nr. ${h.num} braucht gerade nichts.`);
     if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
     const o = h.job;
     this.openMini('DoorInstall', o, { houseNum: h.num }, (res) => {
       const ratio = o.patience / o.patienceMax;
       const amount = Math.round(CFG.pay.door * (0.7 + 0.3 * res.quality) + CFG.pay.door * 0.3 * ratio);
-      this.completeOrder(o, amount, h.cx, L.houseY - 10);
+      this.completeOrder(o, amount, h.cx, 120);
       this.clearHouseMarker(h);
-      h.door.setFillStyle(0xb5651d);
-      UI.floatText(this, h.cx, L.houseY + 30, 'Neue Tür!', '#ffffff', 14);
+      if (!h.newDoor) {
+        h.newDoor = this.add.graphics().setDepth(4);
+        h.newDoor.fillStyle(0xc8874a, 1); h.newDoor.fillRoundedRect(h.cx - 15, 144, 30, 50, 2);
+        h.newDoor.fillStyle(0xe0a96d, 1); h.newDoor.fillRoundedRect(h.cx - 11, 148, 22, 18, 2); h.newDoor.fillRoundedRect(h.cx - 11, 170, 22, 20, 2);
+        h.newDoor.fillStyle(0xffd34d, 1); h.newDoor.fillCircle(h.cx + 9, 170, 2);
+        h.newDoor.lineStyle(1, 0x3b2b22, 1); h.newDoor.strokeRoundedRect(h.cx - 15, 144, 30, 50, 2);
+      }
+      UI.floatText(this, h.cx, 150, 'Neue Tür!', '#ffffff', 14);
     });
   }
 
@@ -958,7 +1036,7 @@ class GameScene extends Phaser.Scene {
     if (res.action === 'sold') {
       const li = this.listings.indexOf(l);
       if (li >= 0) this.listings.splice(li, 1);
-      this.completeOrder(l.order, res.amount, L.laptop.x + 50, L.laptop.y + 20);
+      this.completeOrder(l.order, res.amount, L.laptop.cx, L.laptop.base - 70);
       this.toast(`${l.item.name} verkauft an ${m.buyer}!`);
     } else {
       l.waiting = false;
@@ -987,14 +1065,14 @@ class GameScene extends Phaser.Scene {
   updateHUD() {
     const minutes = CFG.dayStartMin + Math.min(1, this.elapsed / CFG.daySeconds) * (CFG.dayEndMin - CFG.dayStartMin);
     this.hudClock.setText(fmtClock(minutes));
-    this.hudMoney.setText(fmtMoney(this.sv.money + this.stats.earned));
+    this.hudMoney.setText(fmtMoney(this.sv.money));
     const nm = this.messages.length;
     this.hudMsg.setText(String(nm));
     this.hudMsgBadge.setVisible(nm > 0); this.hudMsg.setVisible(nm > 0);
     this.laptopAlert.setVisible(nm > 0 || this.unlisted.length > 0);
     this.hudBox.setText(String(this.unlisted.length));
-    this.boxText.setText(this.unlisted.length ? this.unlisted.length + ' zu inserieren' : '');
-    this.boxImg.setAlpha(this.unlisted.length ? 1 : 0.4);
+    this.boxText.setText(this.unlisted.length ? String(this.unlisted.length) : '').setVisible(this.unlisted.length > 0);
+    this.boxImg.setVisible(this.unlisted.length > 0);
     if (this.carry) {
       this.hudCarry.setTexture(this.carry.type === 'raw' ? 'ic_raw' : 'ic_pizza').setVisible(true);
       this.hudCarryTxt.setVisible(false);
@@ -1002,6 +1080,8 @@ class GameScene extends Phaser.Scene {
       this.hudCarry.setVisible(false);
       this.hudCarryTxt.setVisible(true);
     }
+    // Abendstimmung ab 15:30
+    this.evening.fillAlpha = clamp((minutes - 15.5 * 60) / 150, 0, 1) * 0.16;
   }
 
   update(time, delta) {
@@ -1029,32 +1109,30 @@ class GameScene extends Phaser.Scene {
     this.updatePatience(dt);
     this.updateOven(dt);
     this.updateListings(dt);
+    this.updateTraffic(dt);
     this.updateHUD();
   }
 
   endDay() {
     this.ended = true;
-    this.ivan.setVelocity(0);
+    this.feet.body.setVelocity(0);
     this.physics.pause();
-    // Inserate, die noch laufen, werden nach Feierabend günstiger verkauft
     let late = 0;
     this.listings.forEach((l) => { late += Math.round(Math.min(l.price, l.value) * 0.6); });
     const open = this.orders.filter((o) => !['done', 'cancelled', 'listed'].includes(o.state)).length;
     this.stats.lateSales = late;
-    this.stats.earned += late;
+    if (late) this.earn(late);
     this.stats.open = open;
 
     const sv = this.sv;
-    sv.money += this.stats.earned;
-    sv.totalEarned += this.stats.earned;
     sv.bestDay = Math.max(sv.bestDay, this.stats.earned);
     const finishedDay = this.day;
     sv.day += 1;
     Save.save();
 
-    const shade = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0).setOrigin(0).setDepth(20000);
+    const shade = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b1020, 0).setOrigin(0).setDepth(20000);
     this.tweens.add({ targets: shade, fillAlpha: 0.6, duration: 900 });
-    UI.text(this, GAME_W / 2, GAME_H / 2, 'Feierabend!', 48, '#ffd166', { fontStyle: 'bold', stroke: '#000', strokeThickness: 6 })
+    UI.text(this, GAME_W / 2, GAME_H / 2, 'Feierabend!', 48, '#ffd166', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 8 })
       .setOrigin(0.5).setDepth(20001);
     Sfx.done(this);
     this.time.delayedCall(1600, () => this.scene.start('Summary', { day: finishedDay, stats: this.stats }));

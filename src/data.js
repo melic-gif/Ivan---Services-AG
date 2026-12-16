@@ -4,7 +4,7 @@
 
 const GAME_W = 960;
 const GAME_H = 540;
-const FONT = 'Arial, Helvetica, sans-serif';
+const FONT = 'Fredoka, Arial, Helvetica, sans-serif';
 
 const CFG = {
   daySeconds: 240,          // echte Sekunden pro Spieltag (08:00–18:00)
@@ -48,6 +48,7 @@ const CAR_PROBLEMS = [
 ];
 const CAR_TOOLS = ['Luftpumpe', 'Ladekabel', 'Ölkanne'];
 const CUSTOMER_CAR_COLORS = [0x3b82c4, 0xe76f51, 0x2a9d8f, 0xe9c46a, 0x8d99ae, 0x6a4c93, 0xf4a261];
+const CUSTOMER_CAR_STYLES = ['sedan', 'sedan', 'suv', 'sedan', 'limo', 'sedan', 'suv'];
 
 // Gegenstände für den Online-Verkauf.
 // titles[0] = guter Titel, titles[1] = mittel, titles[2] = schlecht
@@ -80,12 +81,12 @@ const WATCHES = [
 ];
 
 const CARS = [
-  { key: 'cabrio',  name: 'Cabrio Sole',         price: 4500,   color: 0xf2c14e, len: 58 },
-  { key: 'limo',    name: 'Limousine Imperator', price: 12000,  color: 0x1c1c1c, len: 70 },
-  { key: 'suv',     name: 'SUV Titan',           price: 20000,  color: 0xf5f5f5, len: 64 },
-  { key: 'sport',   name: 'Sportwagen Furia',    price: 38000,  color: 0xd62828, len: 60 },
-  { key: 'hyper',   name: 'Hypercar Fulmine',    price: 75000,  color: 0x2ec4b6, len: 62 },
-  { key: 'stretch', name: 'Goldene Stretchlimo', price: 120000, color: 0xe0b23a, len: 92 },
+  { key: 'cabrio',  name: 'Cabrio Sole',         price: 4500,   color: 0xf2c14e, style: 'cabrio',  len: 84 },
+  { key: 'limo',    name: 'Limousine Imperator', price: 12000,  color: 0x26262e, style: 'limo',    len: 102 },
+  { key: 'suv',     name: 'SUV Titan',           price: 20000,  color: 0xf5f5f5, style: 'suv',     len: 88 },
+  { key: 'sport',   name: 'Sportwagen Furia',    price: 38000,  color: 0xd62828, style: 'sport',   len: 86 },
+  { key: 'hyper',   name: 'Hypercar Fulmine',    price: 75000,  color: 0x2ec4b6, style: 'hyper',   len: 90 },
+  { key: 'stretch', name: 'Goldene Stretchlimo', price: 120000, color: 0xe0b23a, style: 'stretch', len: 108 },
 ];
 
 const LUX_COMMENTS = [

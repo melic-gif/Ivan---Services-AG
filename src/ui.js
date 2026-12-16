@@ -1,5 +1,16 @@
 // Kleine Helfer für Knöpfe, Texte, Balken
 const UI = {
+  // Kamera auf doppelte Auflösung stellen (scharfe Grafik)
+  cam(scene) {
+    const c = scene.cameras.main;
+    c.setZoom(HD);
+    c.centerOn(GAME_W / 2, GAME_H / 2);
+  },
+
+  img(scene, x, y, key, scale = 1) {
+    return scene.add.image(x, y, key).setScale(scale / HD);
+  },
+
   text(scene, x, y, str, size = 16, color = '#222222', extra = {}) {
     return scene.add.text(x, y, str, Object.assign({
       fontFamily: FONT,
@@ -26,14 +37,20 @@ const UI = {
     c.enabled = true;
     c.baseColor = color;
 
+    const r = Math.min(12, h / 2);
     const draw = (col) => {
+      const dark = Phaser.Display.Color.IntegerToColor(col).darken(28).color;
       g.clear();
-      g.fillStyle(0x000000, 0.25);
-      g.fillRoundedRect(-w / 2 + 2, -h / 2 + 4, w, h, 10);
+      g.fillStyle(0x000000, 0.22);
+      g.fillRoundedRect(-w / 2 + 1, -h / 2 + 4, w, h, r);
+      g.fillStyle(dark, 1);
+      g.fillRoundedRect(-w / 2, -h / 2 + 2, w, h, r);
       g.fillStyle(col, 1);
-      g.fillRoundedRect(-w / 2, -h / 2, w, h, 10);
-      g.lineStyle(2, 0x1d1d1d, 0.6);
-      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h - 2, r);
+      g.fillStyle(0xffffff, 0.22);
+      g.fillRoundedRect(-w / 2 + 4, -h / 2 + 3, w - 8, Math.max(4, h * 0.3), Math.min(r, h * 0.15));
+      g.lineStyle(2, 0x2b2118, 0.85);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
     };
     draw(color);
 
@@ -61,14 +78,16 @@ const UI = {
     return c;
   },
 
-  panel(scene, x, y, w, h, color = 0xfdf6e3, alpha = 1) {
+  panel(scene, x, y, w, h, color = 0xfdf6e3, alpha = 1, border = 0x3b2b22) {
     const g = scene.add.graphics();
-    g.fillStyle(0x000000, 0.3);
-    g.fillRoundedRect(x + 4, y + 6, w, h, 16);
+    g.fillStyle(0x000000, 0.28);
+    g.fillRoundedRect(x + 3, y + 7, w, h, 18);
     g.fillStyle(color, alpha);
-    g.fillRoundedRect(x, y, w, h, 16);
-    g.lineStyle(3, 0x2b2b2b, 0.8);
-    g.strokeRoundedRect(x, y, w, h, 16);
+    g.fillRoundedRect(x, y, w, h, 18);
+    g.fillStyle(0xffffff, 0.35);
+    g.fillRoundedRect(x + 6, y + 5, w - 12, 8, 4);
+    g.lineStyle(3, border, 0.9);
+    g.strokeRoundedRect(x, y, w, h, 18);
     return g;
   },
 
