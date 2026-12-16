@@ -15,15 +15,24 @@ const CFG = {
 
   // Pizzaofen (Sekunden im Ofen)
   bakeDone: 12,             // ab hier ist die Pizza fertig (grün)
-  bakeWarn: 16,             // ab hier blinkt und piept es
-  bakeBurn: 19,             // ab hier verbrannt
+  bakeWarn: 19,             // ab hier blinkt und piept es
+  bakeBurn: 24,             // ab hier verbrannt
   ovenSlots: 2,
 
   // Geduld der Kunden (Sekunden, wird mit jedem Tag etwas kürzer)
-  queuePatience: 32,
-  pizzaPatience: 80,
-  carPatience: 95,
-  doorPatience: 105,
+  queuePatience: 45,
+  pizzaPatience: 110,
+  carPatience: 130,
+  doorPatience: 145,
+  patienceLossPerDay: 0.03, // so viel weniger Geduld pro Tag (3 %)
+  minPatience: 0.65,
+
+  // Wie oft neue Kunden kommen (Sekunden)
+  spawnStart: 13,           // an Tag 1 etwa alle 13 Sekunden
+  spawnFasterPerDay: 0.5,   // jeden Tag 0.5 s schneller
+  spawnMin: 6,              // aber nie öfter als alle 6 Sekunden
+
+  frenchChance: 0.25,       // Anteil französischer Kunden
 
   // Grundlohn pro Auftrag (dazu kommt Trinkgeld)
   pay: { pizza: 40, car: 150, door: 180 },
@@ -88,6 +97,10 @@ const CARS = [
   { key: 'hyper',   name: 'Hypercar Fulmine',    price: 75000,  color: 0x2ec4b6, style: 'hyper',   len: 90 },
   { key: 'stretch', name: 'Goldene Stretchlimo', price: 120000, color: 0xe0b23a, style: 'stretch', len: 108 },
 ];
+
+const FRENCH_HELLO = ['Bonjour Ivan!', 'Bonjour, ça va?', 'Salut Ivan!'];
+const FRENCH_HAPPY = ['Merci beaucoup!', 'Formidable!', 'Magnifique, Ivan!', 'Au revoir!', 'Oh là là, super!'];
+const FRENCH_ANGRY = ['Sacrebleu!', 'Oh là là… trop lent!', 'Mon Dieu!'];
 
 const LUX_COMMENTS = [
   'Schöne Uhr, Ivan!',

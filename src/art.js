@@ -106,14 +106,28 @@ const Art = {
     Art.rr(ctx, 16.4, 39 + legR, 5.4, 12.5, 2, pants, OUTLINE, 0.8);
     Art.ell(ctx, 12.6, 51.6 + legL, 3.6, 2, s.shoes || '#2b1d14', OUTLINE, 0.7);
     Art.ell(ctx, 19.4, 51.6 + legR, 3.6, 2, s.shoes || '#2b1d14', OUTLINE, 0.7);
-    if (s.skirt) Art.poly(ctx, [[9.5, 38], [22.5, 38], [24.5, 46], [7.5, 46]], s.pants, OUTLINE, 0.8);
+    if (s.skirt) {
+      Art.poly(ctx, [[9.5, 38], [22.5, 38], [24.5, 46], [7.5, 46]], s.pants, OUTLINE, 0.8);
+      if (s.tricolore) {
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(9.5, 38); ctx.lineTo(22.5, 38); ctx.lineTo(24.5, 46); ctx.lineTo(7.5, 46); ctx.closePath(); ctx.clip();
+        ctx.fillStyle = '#0055a4'; ctx.fillRect(7, 38, 6, 8.5);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(13, 38, 6, 8.5);
+        ctx.fillStyle = '#ef4135'; ctx.fillRect(19, 38, 6, 8.5);
+        ctx.restore();
+        ctx.beginPath(); ctx.moveTo(9.5, 38); ctx.lineTo(22.5, 38); ctx.lineTo(24.5, 46); ctx.lineTo(7.5, 46); ctx.closePath();
+        Art.paint(ctx, null, OUTLINE, 0.8);
+      }
+    }
 
     // Arme (hinter dem Körper gezeichnet, Hände sichtbar)
-    Art.drawArm(ctx, s, 4.6, 26.5 + armL, view);
-    Art.drawArm(ctx, s, 22.8, 26.5 + armR, view);
+    Art.drawArm(ctx, s, 4.6, 26.5 + armL, view, 'L');
+    Art.drawArm(ctx, s, 22.8, 26.5 + armR, view, 'R');
 
     // Körper
     Art.rr(ctx, 8.5, 25, 15, 16.5, 4.5, s.shirt, OUTLINE, 0.9);
+    if (s.tricolore) Art.stripes(ctx, 8.5, 25, 15, 16.5, 4.5, 'v');
+    if (s.breton) Art.stripes(ctx, 8.5, 25, 15, 16.5, 4.5, 'h');
     if (s.ivan) Art.ivanVest(ctx, view);
     else if (s.suit && view === 'front') {
       Art.poly(ctx, [[8.6, 26], [14.3, 26], [16, 34], [16, 41.3], [8.6, 41.3]], s.suit, OUTLINE, 0.7);
@@ -129,6 +143,14 @@ const Art = {
     }
     if (s.skirt) { /* Rock schon gezeichnet */ }
     else Art.rr(ctx, 9, 39.4, 14, 1.8, 0.6, s.belt || Art.shade(s.pants, -0.35));
+    // Halstuch
+    if (s.scarf && view === 'front') {
+      Art.poly(ctx, [[12.4, 24.6], [19.6, 24.6], [16, 29.5]], s.scarf, OUTLINE, 0.6);
+      Art.ell(ctx, 16, 25.4, 2, 1.2, s.scarf, OUTLINE, 0.5);
+    }
+    // Baguette unter dem Arm, Fähnchen in der Hand
+    if (s.baguette && view === 'front') Art.baguette(ctx, 6.9, 39.1 + armL, s.skin);
+    if (s.flag && view === 'front') Art.frenchFlag(ctx, 25.1, 39.1 + armR, frame, s.skin);
 
     // Hals
     Art.rr(ctx, 14, 20.5, 4, 5.5, 1.5, s.skin);
@@ -138,7 +160,15 @@ const Art = {
     else Art.drawHeadBack(ctx, s);
   },
 
-  drawArm(ctx, s, x, y, view) {
+  drawArm(ctx, s, x, y, view, side) {
+    if (s.tricolore || s.breton) {
+      const sleeve = s.tricolore ? (side === 'L' ? '#0055a4' : '#ef4135') : '#ffffff';
+      Art.rr(ctx, x, y, 4.6, 8, 2.2, sleeve, OUTLINE, 0.8);
+      if (s.breton) { Art.line(ctx, x + 0.6, y + 3, x + 4, y + 3, '#1d3557', 1); Art.line(ctx, x + 0.6, y + 6, x + 4, y + 6, '#1d3557', 1); }
+      Art.rr(ctx, x + 0.4, y + 7.5, 3.8, 4.4, 1.8, s.skin, OUTLINE, 0.7);
+      Art.ell(ctx, x + 2.3, y + 12.6, 2.2, 2.1, s.skin, OUTLINE, 0.7);
+      return;
+    }
     if (s.ivan) {
       // hochgekrempelte weisse Ärmel
       Art.rr(ctx, x, y, 4.6, 8.5, 2.2, '#f7f7f5', OUTLINE, 0.8);
@@ -172,6 +202,54 @@ const Art = {
     // Hemdkragen
     Art.poly(ctx, [[13.2, 24.6], [16, 27.6], [14.6, 23.4]], '#ffffff', OUTLINE, 0.5);
     Art.poly(ctx, [[18.8, 24.6], [16, 27.6], [17.4, 23.4]], '#ffffff', OUTLINE, 0.5);
+  },
+
+  // Streifen auf dem Oberteil: 'v' = Trikolore (blau-weiss-rot), 'h' = Marinière
+  stripes(ctx, x, y, w, h, r, dir) {
+    ctx.save();
+    Art.rrPath(ctx, x, y, w, h, r); ctx.clip();
+    if (dir === 'v') {
+      ctx.fillStyle = '#0055a4'; ctx.fillRect(x, y, w / 3, h);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x + w / 3, y, w / 3, h);
+      ctx.fillStyle = '#ef4135'; ctx.fillRect(x + 2 * w / 3, y, w / 3 + 0.5, h);
+    } else {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#1d3557';
+      for (let yy = y + 2.5; yy < y + h; yy += 3) ctx.fillRect(x, yy, w, 1.3);
+    }
+    ctx.restore();
+    Art.rr(ctx, x, y, w, h, r, null, OUTLINE, 0.9);
+  },
+
+  baguette(ctx, hx, hy, skin) {
+    ctx.save();
+    ctx.translate(hx + 2.5, hy - 3); ctx.rotate(-0.95);
+    Art.rr(ctx, -12, -2.3, 24, 4.6, 2.3, '#d9a05b', OUTLINE, 0.7);
+    Art.line(ctx, -10, -0.8, -10.5, -0.8, '#fff3d6', 0.5);
+    [-7, -2, 3, 8].forEach((x) => Art.line(ctx, x - 1.2, -1.4, x + 1.2, 0.6, '#a86d2f', 0.7));
+    Art.line(ctx, -11, -1.4, 11, -1.4, 'rgba(255,255,255,0.35)', 0.6);
+    ctx.restore();
+    Art.ell(ctx, hx, hy, 2.2, 2.1, skin, OUTLINE, 0.7);
+  },
+
+  frenchFlag(ctx, hx, hy, frame, skin) {
+    const top = hy - 18;
+    Art.line(ctx, hx, hy + 1.5, hx, top, '#6d4c41', 0.9);
+    const wave = frame === 1 ? 0.8 : frame === 2 ? -0.8 : 0.3;
+    const fw = 8.4, fh = 5.6, x0 = hx + 0.3;
+    const cols = ['#0055a4', '#ffffff', '#ef4135'];
+    for (let i = 0; i < 3; i++) {
+      const xa = x0 + i * fw / 3, xb = x0 + (i + 1) * fw / 3;
+      const ya = top + wave * (i / 3), yb = top + wave * ((i + 1) / 3);
+      ctx.beginPath();
+      ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.lineTo(xb, yb + fh); ctx.lineTo(xa, ya + fh); ctx.closePath();
+      ctx.fillStyle = cols[i]; ctx.fill();
+    }
+    ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x0 + fw, top + wave); ctx.lineTo(x0 + fw, top + wave + fh); ctx.lineTo(x0, top + fh); ctx.closePath();
+    Art.paint(ctx, null, OUTLINE, 0.6);
+    Art.ell(ctx, hx, top - 0.6, 0.8, 0.8, '#e0b23a');
+    // Hand über dem Stab
+    Art.ell(ctx, hx, hy, 2.2, 2.1, skin, OUTLINE, 0.7);
   },
 
   hairBack(ctx, s) {
@@ -222,6 +300,12 @@ const Art = {
 
     // Nase
     Art.ell(ctx, 16, 14.3, 1.3, 1, skinDark);
+    // gezwirbelter Schnurrbart
+    if (s.mustache) {
+      ctx.strokeStyle = s.mustache; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(16, 15.6); ctx.quadraticCurveTo(13.6, 16.8, 11.8, 15.4); ctx.quadraticCurveTo(11.2, 14.6, 12, 14.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, 15.6); ctx.quadraticCurveTo(18.4, 16.8, 20.2, 15.4); ctx.quadraticCurveTo(20.8, 14.6, 20, 14.3); ctx.stroke();
+    }
 
     // Augen
     const ey = 11.9;
@@ -277,7 +361,7 @@ const Art = {
       ctx.closePath();
       Art.paint(ctx, '#ffffff', '#5a2e1f', 0.6);
     } else {
-      ctx.beginPath(); ctx.arc(16, 15.9, 2.3, Math.PI * 0.2, Math.PI * 0.8);
+      ctx.beginPath(); ctx.arc(16, s.mustache ? 16.6 : 15.9, s.mustache ? 1.8 : 2.3, Math.PI * 0.2, Math.PI * 0.8);
       ctx.strokeStyle = s.lips || '#7a3b2e'; ctx.lineWidth = s.lips ? 1.1 : 0.85; ctx.stroke();
     }
 
@@ -298,7 +382,21 @@ const Art = {
     Art.hairFront(ctx, s);
   },
 
+  beret(ctx, color) {
+    ctx.save();
+    ctx.translate(14.6, 5.4); ctx.rotate(-0.2);
+    Art.ell(ctx, 0, 0, 10.2, 3.7, color, OUTLINE, 0.8);
+    Art.ell(ctx, -2.5, -1.2, 4.5, 1.1, 'rgba(255,255,255,0.15)');
+    Art.rr(ctx, -0.5, -5.2, 1.4, 2.2, 0.6, color, OUTLINE, 0.5);
+    ctx.restore();
+  },
+
   hairFront(ctx, s) {
+    Art.hairStyle(ctx, s);
+    if (s.beret) Art.beret(ctx, s.beret);
+  },
+
+  hairStyle(ctx, s) {
     const h = s.hair;
     if (!h) return;
     const c = h.color;
@@ -362,6 +460,9 @@ const Art = {
         Art.ell(ctx, 8.6, 11.8, 1.4, 2.8, c, OUTLINE, 0.6);
         Art.ell(ctx, 23.4, 11.8, 1.4, 2.8, c, OUTLINE, 0.6);
         Art.ell(ctx, 18.5, 6, 2.2, 1, 'rgba(255,255,255,0.35)');
+        break;
+      case 'beret':
+        crown(8.6, 11.4);
         break;
       case 'cap':
         ctx.beginPath();
@@ -667,4 +768,8 @@ const CUSTOMER_SPECS = [
   { skin: '#ffdbac', hair: { style: 'ponytail', color: '#7b4b2a' }, glasses: true, shirt: '#ff70a6', pants: '#3d5a80', lashes: true, lips: '#d81b60' },
   { skin: '#f3c9a8', hair: { style: 'curly', color: '#d9d9d9' }, shirt: '#b39ddb', pants: '#7e57c2', skirt: true, glasses: true, brow: '#9e9e9e' },
   { skin: '#d9a679', hair: { style: 'short', color: '#4e342e' }, shirt: '#ffffff', suit: '#37474f', pants: '#37474f', tie: '#c62828', grin: true },
+  // Franzosen (Klischee): Baskenmütze, Baguette, Trikolore, Fähnchen
+  { french: true, skin: '#f3cfb0', hair: { style: 'beret', color: '#2b1d14' }, beret: '#1d1d2b', mustache: '#2b1d14', shirt: '#ffffff', tricolore: true, pants: '#2b2d42', baguette: true, flag: true },
+  { french: true, skin: '#f8dcc4', hair: { style: 'long', color: '#6d3b1f' }, beret: '#c62828', shirt: '#ffffff', tricolore: true, skirt: true, pants: '#ef4135', lashes: true, lips: '#c62828', baguette: true, flag: true },
+  { french: true, skin: '#eec39a', hair: { style: 'beret', color: '#3e2723' }, beret: '#1d1d2b', mustache: '#3e2723', shirt: '#ffffff', breton: true, scarf: '#ef4135', pants: '#1d3557', baguette: true, flag: true },
 ];

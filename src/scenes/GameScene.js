@@ -110,7 +110,7 @@ class GameScene extends Phaser.Scene {
     UI.cam(this);
     this.sv = Save.data;
     this.day = this.sv.day;
-    this.pmult = Math.max(0.6, 1 - (this.day - 1) * 0.04);
+    this.pmult = Math.max(CFG.minPatience, 1 - (this.day - 1) * CFG.patienceLossPerDay);
     this.elapsed = 0;
     this.ended = false;
     this.pendingEnd = false;
@@ -126,7 +126,7 @@ class GameScene extends Phaser.Scene {
     this.listings = [];
     this.messages = [];
     this.stats = { earned: 0, happy: 0, angry: 0, burnt: 0, open: 0, lateSales: 0, served: { pizza: 0, car: 0, door: 0, online: 0 } };
-    this.spawnIn = 1.2;
+    this.spawnIn = 2;
     this.trafficIn = 2;
     this.nextId = 1;
     this.path = [];
@@ -188,11 +188,11 @@ class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: this.laptopAlert, y: this.laptopAlert.y - 4, duration: 400, yoyo: true, repeat: -1 });
 
     // Antippbare Zonen
-    this.stationZone(L.counter.x, 300, L.counter.w, 60, 'counter');
-    this.stationZone(L.prep.cx - L.prep.w / 2, 398, L.prep.w, 52, 'prep');
-    this.stationZone(L.oven.cx - L.oven.w / 2, 372, L.oven.w, 78, 'oven');
-    this.stationZone(L.laptop.cx - L.laptop.w / 2, 384, L.laptop.w, 66, 'laptop');
-    L.bays.forEach((b, i) => this.stationZone(b.cx - 54, 360, 108, 90, 'bay' + i));
+    this.stationZone(30, 262, 310, 104, 'counter');
+    this.stationZone(L.prep.cx - 48, 388, 96, 66, 'prep');
+    this.stationZone(L.oven.cx - 60, 354, 120, 98, 'oven');
+    this.stationZone(L.laptop.cx - 52, 370, 104, 84, 'laptop');
+    L.bays.forEach((b, i) => this.stationZone(b.cx - 56, 354, 112, 104, 'bay' + i));
 
     // Häuser & Boutique
     this.houses = [];
@@ -218,6 +218,15 @@ class GameScene extends Phaser.Scene {
 
     // Abendstimmung
     this.evening = this.add.rectangle(0, 46, GAME_W, GAME_H - 46, 0xff8c42, 0).setOrigin(0).setDepth(9000);
+
+    // Ziel-Pfeil (zeigt, wohin Ivan läuft)
+    this.marker = this.add.container(0, 0).setDepth(8600).setVisible(false);
+    const mg = this.add.graphics();
+    mg.fillStyle(0xffd166, 1); mg.lineStyle(2, 0x3b2b22, 1);
+    mg.fillTriangle(-8, -10, 8, -10, 0, 2); mg.strokeTriangle(-8, -10, 8, -10, 0, 2);
+    this.marker.add(mg);
+    this.markerArrow = mg;
+    this.tweens.add({ targets: mg, y: -6, duration: 350, yoyo: true, repeat: -1 });
 
     // Tastatur-Hinweis
     this.hint = UI.text(this, 0, 0, 'E', 12, '#ffffff', { fontStyle: 'bold', backgroundColor: '#1f2430', padding: { x: 5, y: 1 } })
@@ -311,9 +320,9 @@ class GameScene extends Phaser.Scene {
     UI.img(this, 506, 23, 'ic_box', 0.85).setDepth(D);
     this.hudBox = UI.text(this, 522, 14, '0', 14, '#ffffff', { fontStyle: 'bold' }).setDepth(D);
 
-    UI.text(this, 568, 15, 'Hände', 12, '#b0bec5', { fontStyle: 'bold' }).setDepth(D);
-    this.hudCarry = UI.img(this, 634, 23, 'ic_pizza', 0.85).setDepth(D).setVisible(false);
-    this.hudCarryTxt = UI.text(this, 616, 14, 'frei', 13, '#ffffff').setDepth(D);
+    // Knopf für das, was Ivan gerade in den Händen hat (antippen = hinbringen)
+    this.actBtn = UI.button(this, 613, 23, 108, 32, 'Hände frei', () => this.quickAction(), { color: 0x2c3240, size: 12, textColor: '#b0bec5' }).setDepth(D + 1);
+    this.actState = 'free';
 
     this.hudWatchIcon = UI.img(this, 694, 23, 'ic_watch', 0.85).setDepth(D);
     this.hudWatch = UI.text(this, 708, 15, '', 11, '#e0b23a', { fontStyle: 'bold' }).setDepth(D);
@@ -353,21 +362,43 @@ class GameScene extends Phaser.Scene {
 
   onPointer(p, over) {
     if (this.busy || this.ended || p.worldY < L.hudH) return;
+    this.tapRing(p.worldX, p.worldY);
     const hit = over.find((o) => o.getData && (o.getData('station') || o.getData('order')));
     if (hit) {
       const st = hit.getData('station');
-      if (st) {
-        const spot = this.stationSpot(st);
-        this.walkTo(spot.x, spot.y, () => this.interact(st));
-        return;
-      }
+      if (st) return this.goTo(st);
       const order = hit.getData('order');
-      if (order) {
-        this.walkTo(L.counterSpot.x, L.counterSpot.y, () => this.interact('counter', order));
-        return;
-      }
+      if (order) return this.goTo('counter', order);
     }
-    this.walkTo(p.worldX, p.worldY, null);
+    this.walkTo(p.worldX, p.worldY, () => this.autoAction());
+  }
+
+  // Zu einer Station laufen und sie benutzen
+  goTo(st, extra) {
+    const spot = this.stationSpot(st);
+    this.walkTo(spot.x, spot.y, () => { this.ivanView = 'back'; this.interact(st, extra); });
+    this.marker.setPosition(spot.x, spot.y - 64).setVisible(true);
+  }
+
+  // Wenn man einfach in die Nähe tippt: Pizza trotzdem abgeben / in den Ofen
+  autoAction() {
+    if (!this.carry) return;
+    const f = this.feet;
+    const near = (s) => Phaser.Math.Distance.Between(f.x, f.y, s.x, s.y) < 70;
+    if (this.carry.type === 'baked' && near(L.counterSpot)) { this.ivanView = 'back'; this.interact('counter'); }
+    else if (this.carry.type === 'raw' && near(L.ovenSpot)) { this.ivanView = 'back'; this.interact('oven'); }
+  }
+
+  // Abgeben-Knopf oben
+  quickAction() {
+    if (this.busy || this.ended) return;
+    if (!this.carry) return this.toast('Ivan hat gerade nichts in den Händen.');
+    this.goTo(this.carry.type === 'raw' ? 'oven' : 'counter');
+  }
+
+  tapRing(x, y) {
+    const r = this.add.circle(x, y, 7, 0xffffff, 0.25).setStrokeStyle(2, 0xffffff, 0.9).setDepth(8500);
+    this.tweens.add({ targets: r, scale: 2.6, alpha: 0, duration: 380, onComplete: () => r.destroy() });
   }
 
   walkTo(x, y, cb) {
@@ -437,7 +468,7 @@ class GameScene extends Phaser.Scene {
           this.path.shift();
           if (!this.path.length) {
             const cb = this.onArrive; this.onArrive = null;
-            if (cb) { this.ivanView = 'back'; cb(); }
+            if (cb) cb();
           }
         } else {
           body.setVelocity(dx / d * speed, dy / d * speed);
@@ -449,7 +480,7 @@ class GameScene extends Phaser.Scene {
               const df = Math.hypot(fin.x - f.x, fin.y - f.y);
               const cb = this.onArrive;
               this.path = []; this.onArrive = null; body.setVelocity(0);
-              if (cb && df < 40) { this.ivanView = 'back'; cb(); }
+              if (cb && df < 40) cb();
             }
             this.stuckT = 0;
             this.lastPos = { x: f.x, y: f.y };
@@ -478,6 +509,8 @@ class GameScene extends Phaser.Scene {
     const side = (this.ivanView === 'back') !== this.ivanFlip ? 1 : -1;
     this.watchDot.setPosition(x + side * 9.1, y - 14 + bob).setDepth(y + 2);
 
+    if (!this.path.length) this.marker.setVisible(false);
+
     if (this.usedKeyboard && !this.busy) {
       const st = this.nearestStation(46);
       if (st) { const s = this.stationSpot(st); this.hint.setPosition(s.x, s.y + 18).setVisible(true); }
@@ -504,11 +537,13 @@ class GameScene extends Phaser.Scene {
 
   spawnCustomer() {
     const type = this.pickJobType();
-    // möglichst ein Gesicht, das gerade nicht schon da ist
+    // ab und zu ein Franzose; möglichst ein Gesicht, das gerade nicht schon da ist
+    const wantFrench = Math.random() < CFG.frenchChance;
     const used = new Set(this.people.map((o) => o.look));
-    const free = CUSTOMER_SPECS.map((_, i) => i).filter((i) => !used.has(i));
-    const look = free.length ? pick(free) : randInt(0, CUSTOMER_SPECS.length - 1);
-    const order = { id: this.nextId++, type, state: 'queue', working: false, look, mood: 'happy', walkT: rand(0, 1) };
+    const cand = CUSTOMER_SPECS.map((_, i) => i).filter((i) => !!CUSTOMER_SPECS[i].french === wantFrench);
+    const freeLooks = cand.filter((i) => !used.has(i));
+    const look = pick(freeLooks.length ? freeLooks : cand);
+    const order = { id: this.nextId++, type, state: 'queue', working: false, look, mood: 'happy', walkT: rand(0, 1), french: !!CUSTOMER_SPECS[look].french };
     order.patienceMax = CFG.queuePatience * this.pmult;
     order.patience = order.patienceMax;
     if (type === 'pizza') order.toppings = shuffle(TOPPINGS).slice(0, randInt(1, 3));
@@ -525,9 +560,9 @@ class GameScene extends Phaser.Scene {
     const anger = UI.img(this, 12, -50, 'ic_anger', 0.8).setVisible(false);
     c.add([body, bubble, icon, anger]);
     const bar = UI.bar(this, -14, -70, 28, 5, c);
-    c.setSize(34, 110);
+    c.setSize(44, 114);
     c.setInteractive({ useHandCursor: true });
-    c.input.hitArea.y = -55;
+    c.input.hitArea.y = -57;
     c.setData('order', order);
     order.cust = c;
     order.custBody = body;
@@ -539,6 +574,7 @@ class GameScene extends Phaser.Scene {
     this.people.push(order);
     this.queue.push(order);
     this.layoutQueue();
+    if (order.french && Math.random() < 0.6) this.time.delayedCall(1500, () => { if (c.active && !order.leaving) this.speech(c, pick(FRENCH_HELLO), '#0055a4'); });
   }
 
   layoutQueue() {
@@ -555,6 +591,7 @@ class GameScene extends Phaser.Scene {
   }
 
   customerLeave(o, happy, say) {
+    if (o.french && say) say = pick(happy ? FRENCH_HAPPY : FRENCH_ANGRY);
     o.leaving = true;
     o.tx = -50;
     o.ty = L.leaveY;
@@ -646,6 +683,7 @@ class GameScene extends Phaser.Scene {
       o.patienceMax = CFG.pizzaPatience * this.pmult;
       o.patience = o.patienceMax;
       this.toast('Pizza mit ' + o.toppings.map((t) => t.name).join(', ') + ' – ab zum Arbeitstisch!');
+      if (o.french) this.speech(o.cust, "Une pizza, s'il vous plaît!", '#0055a4');
     } else if (o.type === 'car') {
       const b = this.bays.indexOf(null);
       if (b < 0) return this.toast('Die Werkstatt ist voll!');
@@ -1073,12 +1111,17 @@ class GameScene extends Phaser.Scene {
     this.hudBox.setText(String(this.unlisted.length));
     this.boxText.setText(this.unlisted.length ? String(this.unlisted.length) : '').setVisible(this.unlisted.length > 0);
     this.boxImg.setVisible(this.unlisted.length > 0);
-    if (this.carry) {
-      this.hudCarry.setTexture(this.carry.type === 'raw' ? 'ic_raw' : 'ic_pizza').setVisible(true);
-      this.hudCarryTxt.setVisible(false);
-    } else {
-      this.hudCarry.setVisible(false);
-      this.hudCarryTxt.setVisible(true);
+    const act = this.carry ? this.carry.type : 'free';
+    if (act !== this.actState) {
+      this.actState = act;
+      const b = this.actBtn;
+      if (this.actPulse) { this.actPulse.stop(); this.actPulse = null; b.setScale(1); }
+      if (act === 'free') { b.setColor(0x2c3240).setLabel('Hände frei'); b.label.setColor('#b0bec5'); }
+      else if (act === 'raw') { b.setColor(0xf4a261).setLabel('In den Ofen ›'); b.label.setColor('#1d1d1d'); }
+      else {
+        b.setColor(0x66bb6a).setLabel('Abgeben ›'); b.label.setColor('#1d1d1d');
+        this.actPulse = this.tweens.add({ targets: b, scale: 1.08, duration: 380, yoyo: true, repeat: -1 });
+      }
     }
     // Abendstimmung ab 15:30
     this.evening.fillAlpha = clamp((minutes - 15.5 * 60) / 150, 0, 1) * 0.16;
@@ -1098,8 +1141,8 @@ class GameScene extends Phaser.Scene {
     if (!this.pendingEnd) {
       this.spawnIn -= dt;
       if (this.spawnIn <= 0) {
-        const interval = Math.max(4.5, 10 - (this.day - 1) * 0.7);
-        this.spawnIn = interval * rand(0.7, 1.3);
+        const interval = Math.max(CFG.spawnMin, CFG.spawnStart - (this.day - 1) * CFG.spawnFasterPerDay);
+        this.spawnIn = interval * rand(0.75, 1.25);
         if (this.queue.length < L.queueX.length) this.spawnCustomer();
       }
     }

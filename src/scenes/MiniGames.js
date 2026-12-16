@@ -218,15 +218,15 @@ class CarRepairScene extends MiniScene {
     this.setStep('Schritt 3/3: Schrauben anziehen – tippe im grünen Bereich!');
     this.barX = 280; this.barW = 400; this.barY = 430;
     this.add.rectangle(this.barX, this.barY, this.barW, 26, 0xe57373).setOrigin(0, 0.5).setStrokeStyle(2, 0x1d1d1d);
-    this.zone = this.add.rectangle(0, this.barY, 70, 26, 0x66bb6a).setOrigin(0, 0.5);
+    this.zone = this.add.rectangle(0, this.barY, 84, 26, 0x66bb6a).setOrigin(0, 0.5);
     this.placeZone();
     this.needle = this.add.rectangle(this.barX, this.barY, 6, 40, 0x1d1d1d);
-    this.needleV = 330 + Math.min(this.params.day, 15) * 12;
+    this.needleV = 270 + Math.min(this.params.day, 15) * 10;
     this.screwIcons = [0, 1, 2].map((i) => this.add.circle(700 + i * 30, this.barY, 10, 0x9e9e9e).setStrokeStyle(2, 0x1d1d1d));
     UI.button(this, 480, 488, 220, 48, 'Anziehen!', () => this.tighten(), { color: 0xffb74d });
   }
 
-  placeZone() { this.zone.x = this.barX + rand(20, this.barW - 90); }
+  placeZone() { this.zone.x = this.barX + rand(20, this.barW - 104); }
 
   tighten() {
     if (this.step !== 3) return;
@@ -326,16 +326,16 @@ class DoorInstallScene extends MiniScene {
     if (this.keys.LEFT.isDown || this.keys.A.isDown) dir = -1;
     if (this.keys.RIGHT.isDown || this.keys.D.isDown) dir = 1;
 
-    this.drift = clamp(this.drift + rand(-30, 30) * dt, -6, 6);
+    this.drift = clamp(this.drift + rand(-26, 26) * dt, -5, 5);
     this.angle = clamp(this.angle + (this.drift + dir * 15) * dt, -15, 15);
     this.door.setAngle(this.angle);
     this.bubble.x = this.lvlX + clamp(this.angle * 12, -100, 100);
 
-    if (Math.abs(this.angle) < 1.4) this.holdT += dt;
+    if (Math.abs(this.angle) < 1.9) this.holdT += dt;
     else this.holdT = Math.max(0, this.holdT - dt * 2);
-    this.holdBar.set(this.holdT / 1.5, 0x4caf50);
+    this.holdBar.set(this.holdT / 1.2, 0x4caf50);
 
-    if (this.holdT >= 1.5) this.startScrews();
+    if (this.holdT >= 1.2) this.startScrews();
   }
 
   startScrews() {

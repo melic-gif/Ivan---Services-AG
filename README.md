@@ -31,6 +31,11 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
 - **Tür:** Über die Strasse zum blinkenden Haus laufen, Tür gerade halten, Scharniere festschrauben.
 - **Online:** Am Laptop Foto machen, Titel wählen, Preis festlegen. Später schreiben Käufer – verhandeln!
 - Ivan hat nur zwei Hände: Mit einer Pizza in der Hand kann er nichts anderes erledigen.
+- **Abgeben-Knopf** oben in der Leiste: Hat Ivan eine Pizza in der Hand, steht dort
+  «In den Ofen» oder «Abgeben». Antippen – Ivan läuft hin und erledigt es.
+  Ein gelber Pfeil zeigt, wohin er läuft.
+- Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
+  Bonjour!
 - Die Zeit läuft immer weiter – auch während der Minispiele.
 - Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung.
 - **Luxus-Boutique:** das schwarz-goldene Gebäude gegenüber. Ivan läuft hin und kauft
@@ -64,6 +69,9 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.daySeconds` – Länge eines Tages
 - `CFG.bakeDone / bakeWarn / bakeBurn` – wann die Pizza fertig ist und verbrennt
 - `CFG.pay` – wie viel ein Auftrag bringt
+- `CFG.queuePatience`, `pizzaPatience`, `carPatience`, `doorPatience` – Geduld der Kunden
+- `CFG.spawnStart` / `spawnMin` – wie oft neue Kunden kommen
+- `CFG.frenchChance` – Anteil französischer Kunden (0.25 = jeder vierte)
 - `WATCHES` und `CARS` – Uhren und Autos im Luxus-Shop
 
 ### Aussehen der Figuren ändern

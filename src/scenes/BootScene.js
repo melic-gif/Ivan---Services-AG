@@ -26,7 +26,7 @@ class BootScene extends Phaser.Scene {
 
     // ---------- Kunden ----------
     CUSTOMER_SPECS.forEach((s, i) => ['happy', 'angry'].forEach((mood) => [0, 1, 2].forEach((f) =>
-      tex(`p${i}_${mood}_${f}`, 32, 56, (ctx) => Art.drawPerson(ctx, s, { frame: f, mood })))));
+      tex(`p${i}_${mood}_${f}`, 40, 56, (ctx) => { ctx.translate(4, 0); Art.drawPerson(ctx, s, { frame: f, mood }); }))));
 
     // ---------- Autos ----------
     CUSTOMER_CAR_COLORS.forEach((col, i) => {

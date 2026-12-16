@@ -59,13 +59,14 @@ class HelpScene extends Phaser.Scene {
       '• Tür: über die Strasse zum blinkenden Haus laufen und die Tür gerade einbauen.',
       '• Online: am Laptop Foto, Titel und Preis machen. Später schreiben Käufer – verhandeln!',
       '• Ivan hat nur zwei Hände: Mit einer Pizza in der Hand kann er nichts anderes erledigen.',
+      '• Pizza in der Hand? Oben auf «In den Ofen» bzw. «Abgeben» tippen – Ivan bringt sie hin.',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Die Luxus-Boutique ist gegenüber: Uhren und Luxusautos kaufen (dort steht die Zeit still).',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
       'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',
     ];
-    UI.text(this, 118, 96, lines.join('\n'), 16, '#1d1d1d', { wordWrap: { width: 724 }, lineSpacing: 6 });
+    UI.text(this, 118, 92, lines.join('\n'), 15.5, '#1d1d1d', { wordWrap: { width: 724 }, lineSpacing: 5 });
     UI.button(this, 480, 476, 200, 48, 'Alles klar!', () => {
       this.scene.stop();
       if (this.back) this.scene.resume(this.back);
