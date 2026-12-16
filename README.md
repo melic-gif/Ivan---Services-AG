@@ -34,9 +34,13 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
 - **Abgeben-Knopf** oben in der Leiste: Hat Ivan eine Pizza in der Hand, steht dort
   «In den Ofen» oder «Abgeben». Antippen – Ivan läuft hin und erledigt es.
   Ein gelber Pfeil zeigt, wohin er läuft.
-- **Ofen voll?** Ist eine Pizza im Ofen fertig (oder verbrannt), wird sie beim Reinschieben
-  automatisch gegen die neue getauscht. Backen noch beide, kann Ivan die rohe Pizza am
-  Arbeitstisch ablegen (Knopf zeigt dann «Ablegen») und später dort wieder aufnehmen.
+- **Ofen voll?** Ist eine Pizza im Ofen fertig, wird sie beim Reinschieben automatisch
+  gegen die neue getauscht – Ivan hat dann die fertige in der Hand. Backen noch beide,
+  stellt Ivan die rohe Pizza aufs **Warteblech** neben dem Ofen (Platz für 2); sie rutscht
+  von selbst rein, sobald ein Platz frei wird. Erst wenn auch das Blech voll ist, legt er
+  sie am Arbeitstisch ab.
+- **Verbrannt?** Eine verbrannte Pizza verschwindet nach 2 Sekunden aus dem Ofen – und mit
+  ihr der Auftrag: Der Kunde geht wütend nach Hause.
 - Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
   Bonjour!
 - **Stammkunden** (mit ★ und Namensschild):

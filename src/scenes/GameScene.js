@@ -122,6 +122,7 @@ class GameScene extends Phaser.Scene {
     this.bench = [null, null, null];
     this.oven = [null, null];
     this.shelf = [];            // abgelegte rohe Pizzas auf dem Arbeitstisch (max. 2)
+    this.ovenQueue = [];        // rohe Pizzas auf dem Warteblech am Ofen (max. 2), rutschen automatisch rein
     this.bays = [null, null];
     this.unlisted = [];
     this.listings = [];
@@ -191,6 +192,20 @@ class GameScene extends Phaser.Scene {
       const b = UI.bar(this, s.x - 16, 372, 32, 6);
       b.bg.setDepth(L.oven.base + 2); b.fill.setDepth(L.oven.base + 2); b.setVisible(false);
       return b;
+    });
+
+    // Warteblech am Ofen
+    this.queueImgs = [-1, 1].map((d) => {
+      const x = L.oven.cx + d * 50, y = L.oven.base + 4;
+      const c = this.add.container(x, y).setDepth(L.oven.base + 2).setVisible(false);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.25).fillEllipse(0, 3, 40, 10);
+      g.fillStyle(0x8a9099, 1).fillRoundedRect(-18, -6, 36, 10, 3);
+      g.lineStyle(1.5, 0x4a4f57, 1).strokeRoundedRect(-18, -6, 36, 10, 3);
+      const pz = UI.img(this, 5, -4, 'ic_raw', 0.6).setOrigin(0.5, 0.75);
+      const t = UI.text(this, 0, 8, 'wartet', 9, '#fff', { fontStyle: '700', stroke: '#3e2723', strokeThickness: 3 }).setOrigin(0.5, 0);
+      c.add([g, pz, t]);
+      return c;
     });
 
     // Abgelegte Pizzas auf dem Arbeitstisch
@@ -438,6 +453,19 @@ class GameScene extends Phaser.Scene {
     this.goTo(this.carry.type === 'raw' ? 'oven' : 'counter');
   }
 
+  // Verbrannte Pizza verschwindet – der Auftrag auch, der Kunde geht wütend
+  discardBurnt(i) {
+    const sl = this.oven[i];
+    if (!sl) return;
+    this.oven[i] = null;
+    for (let k = 0; k < 4; k++) {
+      const sm = UI.img(this, L.oven.cx + rand(-24, 24), 400, 'smoke').setDepth(L.oven.base + 3).setAlpha(0.9);
+      this.tweens.add({ targets: sm, y: sm.y - 50, alpha: 0, scale: 1.2, duration: 900, delay: k * 80, onComplete: () => sm.destroy() });
+    }
+    const o = sl.order;
+    if (o.state !== 'cancelled' && o.state !== 'done') this.failOrder(o, 'Meine Pizza ist verbrannt!');
+  }
+
   // Ofenplatz, an dem man tauschen kann (fertig oder verbrannt), sonst -1
   swapSlot() {
     let best = -1;
@@ -450,7 +478,7 @@ class GameScene extends Phaser.Scene {
     return best;
   }
 
-  ovenCanTake() { return this.oven.indexOf(null) >= 0 || this.swapSlot() >= 0; }
+  ovenCanTake() { return this.oven.indexOf(null) >= 0 || this.swapSlot() >= 0 || this.ovenQueue.length < 2; }
 
   updateShelf() {
     this.shelfImgs.forEach((img, i) => img.setVisible(i < this.shelf.length));
@@ -843,7 +871,7 @@ class GameScene extends Phaser.Scene {
     Sfx.cash(this);
   }
 
-  failOrder(o) {
+  failOrder(o, sayPizza) {
     this.stats.angry++;
     Sfx.bad(this);
     const st = o.state;
@@ -855,7 +883,8 @@ class GameScene extends Phaser.Scene {
     } else if (o.type === 'pizza') {
       this.bench[o.benchSlot] = null;
       if (this.shelf.includes(o)) { this.shelf = this.shelf.filter((x) => x !== o); this.updateShelf(); }
-      this.customerLeave(o, false, 'Wo bleibt meine Pizza?!');
+      if (this.ovenQueue.includes(o)) this.ovenQueue = this.ovenQueue.filter((x) => x !== o);
+      this.customerLeave(o, false, sayPizza || 'Wo bleibt meine Pizza?!');
     } else if (o.type === 'car') {
       UI.floatText(this, o.car.x, o.car.y - 60, 'Hup! Hup!', '#ff8a80');
       this.carLeave(o, false);
@@ -906,7 +935,10 @@ class GameScene extends Phaser.Scene {
       Sfx.ok(this);
       return this.toast('Pizza abgelegt – später hier wieder aufnehmen.');
     }
-    if (this.carry) return this.toast('Fertige Pizza in der Hand – zuerst an der Theke abgeben!');
+    if (this.carry) {
+      if (this.carry.order.state === 'cancelled') { this.setCarry(null); return this.toast('Der Kunde ist weg – Pizza weggeworfen.'); }
+      return this.toast('Fertige Pizza in der Hand – zuerst an der Theke abgeben!');
+    }
     // abgelegte Pizza wieder aufnehmen
     while (this.shelf.length) {
       const o = this.shelf.shift();
@@ -938,10 +970,17 @@ class GameScene extends Phaser.Scene {
         // Ofen voll: fertige oder verbrannte Pizza gegen die neue tauschen
         s = this.swapSlot();
         if (s < 0) {
-          return this.toast('Ofen voll und noch nichts fertig – lege die Pizza am Arbeitstisch ab.');
+          // sonst aufs Warteblech – sie rutscht automatisch rein, sobald Platz frei ist
+          if (this.ovenQueue.length < 2) {
+            this.ovenQueue.push(this.carry.order);
+            this.setCarry(null);
+            Sfx.ok(this);
+            return this.toast('Ofen voll – die Pizza wartet am Ofen und kommt automatisch rein.');
+          }
+          return this.toast('Ofen und Warteblech voll – lege die Pizza am Arbeitstisch ab.');
         }
         const old = this.oven[s];
-        if (old.burnt) msg = 'Verbrannte Pizza raus, neue rein!';
+        if (old.burnt) { this.discardBurnt(s); msg = 'Verbrannte Pizza raus, neue rein!'; }
         else if (old.order.state === 'cancelled') msg = 'Neue Pizza rein (die alte wollte niemand mehr).';
         else { takeOut = old.order; msg = 'Getauscht: fertige Pizza raus, neue rein – jetzt abgeben!'; }
       }
@@ -952,7 +991,10 @@ class GameScene extends Phaser.Scene {
       Sfx.ok(this);
       return this.toast(msg);
     }
-    if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
+    if (this.carry) {
+      if (this.carry.order.state === 'cancelled') { this.setCarry(null); return this.toast('Der Kunde ist weg – Pizza weggeworfen.'); }
+      return this.toast('Hände voll! Zuerst die Pizza an der Theke abgeben.');
+    }
     let best = -1;
     this.oven.forEach((sl, i) => {
       if (sl && !sl.burnt && sl.t >= CFG.bakeDone && (best < 0 || sl.t > this.oven[best].t)) best = i;
@@ -967,7 +1009,7 @@ class GameScene extends Phaser.Scene {
       return this.toast('Perfekt gebacken! Jetzt an der Theke abgeben.');
     }
     const bi = this.oven.findIndex((sl) => sl && sl.burnt);
-    if (bi >= 0) { this.oven[bi] = null; return this.toast('Verbrannte Pizza entsorgt.'); }
+    if (bi >= 0) { this.discardBurnt(bi); return this.toast('Verbrannte Pizza entsorgt.'); }
     const baking = this.oven.filter(Boolean);
     if (baking.length) {
       const t = Math.max(...baking.map((s) => s.t));
@@ -1000,11 +1042,15 @@ class GameScene extends Phaser.Scene {
       sl.t += dt;
       if (!sl.burnt && sl.t >= CFG.bakeBurn) {
         sl.burnt = true;
+        sl.burnT = 0;
         this.stats.burnt++;
         Sfx.bad(this);
         UI.floatText(this, L.oven.cx, 380, 'Verbrannt!', '#ff5252');
-        this.toast('Pizza verbrannt! Neu belegen und wegräumen.');
-        if (sl.order.state !== 'cancelled') sl.order.state = 'needPrep';
+        this.toast('Pizza verbrannt! Der Kunde geht wütend nach Hause.');
+      }
+      if (sl.burnt) {
+        sl.burnT += dt;
+        if (sl.burnT >= 2) { this.discardBurnt(i); return; }
       }
       const st = this.ovenState(sl);
       img.setVisible(true).setTexture(st.tex);
@@ -1013,6 +1059,18 @@ class GameScene extends Phaser.Scene {
       if (st.warn) warn = true;
       if (sl.burnt) burning = true;
     });
+    // Warteblech: Pizza rutscht automatisch in den freien Platz
+    this.ovenQueue = this.ovenQueue.filter((o) => o.state !== 'cancelled');
+    let free = this.oven.indexOf(null);
+    while (free >= 0 && this.ovenQueue.length) {
+      const o = this.ovenQueue.shift();
+      this.oven[free] = { order: o, t: 0, burnt: false };
+      o.state = 'baking';
+      Sfx.ok(this);
+      UI.floatText(this, L.oven.cx, 372, 'Nächste Pizza rein!', '#ffe0b2', 12);
+      free = this.oven.indexOf(null);
+    }
+    this.queueImgs.forEach((img, k) => img.setVisible(k < this.ovenQueue.length));
     this.warnT -= dt;
     if (warn && this.warnT <= 0) { Sfx.beep(this); this.warnT = 0.5; }
     this.smokeT -= dt;
