@@ -41,8 +41,9 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   sie am Arbeitstisch ab.
 - **Verbrannt?** Eine verbrannte Pizza verschwindet nach 2 Sekunden aus dem Ofen – und mit
   ihr der Auftrag: Der Kunde geht wütend nach Hause.
-- **Tagesaufgaben:** Jeden Morgen gibt es 3 zufällige Aufgaben – jede geschaffte bringt
-  **4'000 Fr.** Oben rechts bei «Aufgaben» siehst du den Fortschritt (antippen = Liste).
+- **Tagesaufgaben:** Jeden Morgen gibt es 3 zufällige Aufgaben. Je schwerer, desto mehr Geld:
+  **Leicht** 2'000–3'000 Fr. (z.B. 2 Autos reparieren), **Mittel** 3'500–5'000 Fr. (z.B. keine
+  Pizza anbrennen), **Schwer** 6'000–8'000 Fr. (kein wütender Kunde, Kunden-Serie). Oben rechts bei «Aufgaben» siehst du den Fortschritt (antippen = Liste).
   Mögliche Aufgaben: keine Pizza anbrennen lassen, kein Kunde geht wütend, X Pizzas
   ausliefern, X Pizzas perfekt aus dem Ofen holen (bevor es piepst), X Autos reparieren,
   X Türen einbauen, X Sachen online verkaufen, X zufriedene Kunden hintereinander,
@@ -107,8 +108,8 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.spawnStart` / `spawnMin` – wie oft neue Kunden kommen
 - `CFG.frenchChance` – Anteil französischer Kunden (0.25 = jeder vierte)
 - `CFG.parkPrice`, `parkRent`, `parkCleanEvery` – Parkplatz-Preis, Miete pro Tag, wie oft putzen
-- `TASK_REWARD` – Belohnung pro Tagesaufgabe; `DAILY_TASKS` – Liste aller Tagesaufgaben
-  (neue Aufgabe = neuer Eintrag mit Text, Ziel `n(tag)` und Zähler `prog(stats)`)
+- `DAILY_TASKS` – Liste aller Tagesaufgaben: `reward` (Belohnung in Fr.), `level` (1 leicht,
+  2 mittel, 3 schwer), Text, Ziel `n(tag)` und Zähler `prog(stats)`
 - `WATCHES`, `CLOTHES` und `CARS` – Uhren, Kleider und Autos in den Shops
 
 ### Aussehen der Figuren ändern

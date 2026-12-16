@@ -1551,6 +1551,7 @@ class GameScene extends Phaser.Scene {
       if (t.kind === 'clean' && chosen.some((c) => c.kind === 'clean')) continue;
       chosen.push(t);
     }
+    chosen.sort((a, b) => a.level - b.level);   // leicht zuerst, schwer zuletzt
     this.tasks = chosen.map((def) => ({ def, n: def.n(this.day, this), val: 0, state: 'open' }));
   }
 
@@ -1568,14 +1569,15 @@ class GameScene extends Phaser.Scene {
 
   taskDone(tk, quiet) {
     tk.state = 'done';
-    this.stats.taskBonus += TASK_REWARD;
+    const reward = tk.def.reward;
+    this.stats.taskBonus += reward;
     this.stats.tasksDone++;
-    this.earn(TASK_REWARD);
+    this.earn(reward);
     if (quiet) return;
     Sfx.done(this);
     this.time.delayedCall(250, () => Sfx.cash(this));
-    this.taskBanner('Tagesaufgabe geschafft!', taskText(tk), '+' + fmtMoney(TASK_REWARD));
-    UI.floatText(this, this.feet.x, this.feet.y - 80, '+' + fmtMoney(TASK_REWARD), '#ffe066', 20);
+    this.taskBanner(tk.def.level === 3 ? 'Schwere Aufgabe geschafft!' : 'Tagesaufgabe geschafft!', taskText(tk), '+' + fmtMoney(reward));
+    UI.floatText(this, this.feet.x, this.feet.y - 80, '+' + fmtMoney(reward), '#ffe066', 20);
   }
 
   taskFailed(tk, why) {

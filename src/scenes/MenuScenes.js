@@ -62,7 +62,7 @@ class HelpScene extends Phaser.Scene {
       '• Pizza in der Hand? Oben auf «In den Ofen» bzw. «Abgeben» tippen – Ivan bringt sie hin.',
       '• Ofen voll? Fertige Pizza wird getauscht, sonst wartet die neue am Ofen und rutscht selbst rein.',
       '• Verbrannt? Nach 2 Sekunden ist die Pizza weg – und der Kunde geht wütend.',
-      `• Tagesaufgaben: jeden Tag 3 Aufgaben (oben rechts) – jede geschaffte bringt ${fmtMoney(TASK_REWARD)}!`,
+      '• Tagesaufgaben: jeden Tag 3 Aufgaben (oben rechts) – leicht 2\'000, mittel bis 5\'000, schwer bis 8\'000 Fr.!',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
       '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
       '• Stammkunden (★): Axel der Franzose, Daniele der Immobilienhai (zahlt doppelt!), Bösch und Barbara.',
@@ -110,7 +110,7 @@ class SummaryScene extends Phaser.Scene {
       ['Verbrannte Pizzas', s.burnt],
       ['Unerledigt', s.open],
     ];
-    if (s.tasks) rows.push([`Tagesaufgaben geschafft: ${s.tasksDone} von ${s.tasks.length}`, '+' + fmtMoney(s.tasksDone * TASK_REWARD)]);
+    if (s.tasks) rows.push([`Tagesaufgaben geschafft: ${s.tasksDone} von ${s.tasks.length}`, '+' + fmtMoney(s.taskBonus || 0)]);
     if (s.lateSales > 0) rows.push(['Nach Feierabend verkauft', fmtMoney(s.lateSales)]);
     if (s.parkOwned) rows.push([`Parkplatz-Miete (${s.parkOwned - s.parkDirty}/${s.parkOwned} sauber)`, fmtMoney(s.parkRent)]);
     if (s.parkDirty) rows.push(['Dreckige Parkplätze – keine Miete!', s.parkDirty]);
@@ -316,7 +316,7 @@ class TasksScene extends Phaser.Scene {
     UI.panel(this, 190, 46, 580, 448);
     const title = UI.text(this, 496, 62, this.intro ? `Tag ${game.day} – deine Tagesaufgaben` : 'Tagesaufgaben', 27, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(0.5, 0);
     UI.img(this, 496 - title.width / 2 - 24, 80, 'ic_list', 1.5);
-    UI.text(this, 480, 98, `Jede geschaffte Aufgabe bringt ${fmtMoney(TASK_REWARD)}!`, 16, '#2e7d32', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    UI.text(this, 480, 98, 'Je schwerer die Aufgabe, desto mehr Geld!', 16, '#2e7d32', { fontStyle: 'bold' }).setOrigin(0.5, 0);
 
     tasks.forEach((tk, i) => {
       const y = 134 + i * 92;
@@ -341,8 +341,16 @@ class TasksScene extends Phaser.Scene {
       if (tk.state === 'done') { st = 'Geschafft!'; col = '#2e7d32'; }
       else if (tk.state === 'failed') { st = 'Verpasst'; col = '#c62828'; }
       else if (tk.state === 'holding') { st = 'Bis 18:00\ndurchhalten!'; col = '#558b2f'; }
-      else { st = '+' + fmtMoney(TASK_REWARD); col = '#b8860b'; }
+      else { st = '+' + fmtMoney(tk.def.reward); col = '#b8860b'; }
       UI.text(this, 712, y + 46, st, 12.5, col, { fontStyle: 'bold', align: 'center' }).setOrigin(0.5, 0);
+
+      // Schwierigkeit (Leicht / Mittel / Schwer) + Belohnung
+      const lv = TASK_LEVELS[tk.def.level];
+      const chip = UI.text(this, 288, y + 38, lv.name, 11, '#ffffff', { fontStyle: 'bold', padding: { x: 6, y: 1 } });
+      const cg = this.add.graphics();
+      cg.fillStyle(lv.color, 1).fillRoundedRect(288, y + 38, chip.width, chip.height, 6);
+      chip.setDepth(1);
+      UI.text(this, 294 + chip.width, y + 38, `${fmtMoney(tk.def.reward)} Belohnung`, 12, lv.css, { fontStyle: 'bold' });
     });
 
     const hint = this.intro
