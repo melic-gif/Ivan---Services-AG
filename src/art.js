@@ -104,6 +104,14 @@ const Art = {
     const pants = s.skirt ? s.skin : s.pants;
     Art.rr(ctx, 10.2, 39 + legL, 5.4, 12.5, 2, pants, OUTLINE, 0.8);
     Art.rr(ctx, 16.4, 39 + legR, 5.4, 12.5, 2, pants, OUTLINE, 0.8);
+    if (s.shorts) {
+      Art.rr(ctx, 10.8, 45.2 + legL, 4.2, 6.2, 1.6, s.skin, OUTLINE, 0.7);
+      Art.rr(ctx, 17, 45.2 + legR, 4.2, 6.2, 1.6, s.skin, OUTLINE, 0.7);
+    }
+    if (s.legStripe) {
+      Art.line(ctx, 11, 40 + legL, 11, 50.5 + legL, s.legStripe, 0.7);
+      Art.line(ctx, 21, 40 + legR, 21, 50.5 + legR, s.legStripe, 0.7);
+    }
     Art.ell(ctx, 12.6, 51.6 + legL, 3.6, 2, s.shoes || '#2b1d14', OUTLINE, 0.7);
     Art.ell(ctx, 19.4, 51.6 + legR, 3.6, 2, s.shoes || '#2b1d14', OUTLINE, 0.7);
     if (s.skirt) {
@@ -125,14 +133,37 @@ const Art = {
     Art.drawArm(ctx, s, 22.8, 26.5 + armR, view, 'R');
 
     // Körper
-    Art.rr(ctx, 8.5, 25, 15, 16.5, 4.5, s.shirt, OUTLINE, 0.9);
+    const torso = view === 'back' ? (s.suit || s.jacket || s.shirt) : s.shirt;
+    Art.rr(ctx, 8.5, 25, 15, 16.5, 4.5, torso, OUTLINE, 0.9);
     if (s.tricolore) Art.stripes(ctx, 8.5, 25, 15, 16.5, 4.5, 'v');
     if (s.breton) Art.stripes(ctx, 8.5, 25, 15, 16.5, 4.5, 'h');
+    if (s.hawaii) Art.hawaiiPattern(ctx);
+    if (s.goldShine && view === 'back') Art.goldShine(ctx);
     if (s.ivan) Art.ivanVest(ctx, view);
     else if (s.suit && view === 'front') {
       Art.poly(ctx, [[8.6, 26], [14.3, 26], [16, 34], [16, 41.3], [8.6, 41.3]], s.suit, OUTLINE, 0.7);
       Art.poly(ctx, [[23.4, 26], [17.7, 26], [16, 34], [16, 41.3], [23.4, 41.3]], s.suit, OUTLINE, 0.7);
-      Art.poly(ctx, [[15.1, 26.5], [16.9, 26.5], [17.3, 33], [16, 35], [14.7, 33]], s.tie || '#c62828');
+      if (s.tie) Art.poly(ctx, [[15.1, 26.5], [16.9, 26.5], [17.3, 33], [16, 35], [14.7, 33]], s.tie);
+      if (s.goldShine) Art.goldShine(ctx);
+      if (s.chain) {
+        ctx.save(); ctx.strokeStyle = '#ffe082'; ctx.lineWidth = 0.8; ctx.setLineDash([0.7, 0.45]);
+        ctx.beginPath(); ctx.arc(16, 24.6, 5.2, Math.PI * 0.22, Math.PI * 0.78); ctx.stroke(); ctx.restore();
+        Art.ell(ctx, 16, 30.1, 1.2, 1.2, '#ffd54f', OUTLINE, 0.4);
+      }
+    } else if (s.jacket && view === 'front') {
+      Art.poly(ctx, [[8.6, 25.6], [13.8, 25.6], [14.8, 41.3], [8.6, 41.3]], s.jacket, OUTLINE, 0.7);
+      Art.poly(ctx, [[23.4, 25.6], [18.2, 25.6], [17.2, 41.3], [23.4, 41.3]], s.jacket, OUTLINE, 0.7);
+      Art.poly(ctx, [[9, 25.2], [13.8, 25.4], [12.4, 29.4]], Art.shade(s.jacket, 0.22), OUTLINE, 0.4);
+      Art.poly(ctx, [[23, 25.2], [18.2, 25.4], [19.6, 29.4]], Art.shade(s.jacket, 0.22), OUTLINE, 0.4);
+      Art.line(ctx, 14.3, 27, 14.8, 40.6, '#bdbdbd', 0.5);
+      Art.line(ctx, 10, 28.5, 10.6, 37.5, 'rgba(255,255,255,0.28)', 0.9);
+      Art.line(ctx, 22, 28.5, 21.4, 37.5, 'rgba(255,255,255,0.18)', 0.9);
+    } else if (s.tracksuit && view === 'front') {
+      Art.rr(ctx, 12.2, 24.4, 7.6, 2.2, 1, '#ffffff', OUTLINE, 0.5);
+      Art.line(ctx, 16, 26.6, 16, 41, '#ffffff', 0.6);
+      Art.line(ctx, 9.6, 29, 9.6, 40, 'rgba(255,255,255,0.85)', 0.55);
+      Art.line(ctx, 22.4, 29, 22.4, 40, 'rgba(255,255,255,0.85)', 0.55);
+      Art.poly(ctx, [[18.6, 29], [21, 29], [19.8, 31]], '#ffffff');
     } else if (s.hoodie && view === 'front') {
       Art.line(ctx, 14.5, 26.5, 14.2, 32, '#ffffff', 0.7);
       Art.line(ctx, 17.5, 26.5, 17.8, 32, '#ffffff', 0.7);
@@ -141,8 +172,11 @@ const Art = {
       // Kragen
       Art.poly(ctx, [[13, 25.4], [16, 28], [19, 25.4]], Art.shade(s.shirt, -0.15));
     }
-    if (s.skirt) { /* Rock schon gezeichnet */ }
+    if (s.fur) Art.furCoat(ctx, s, view);
+    if (s.skirt || s.fur || s.tracksuit || s.hawaii) { /* kein Gürtel sichtbar */ }
     else Art.rr(ctx, 9, 39.4, 14, 1.8, 0.6, s.belt || Art.shade(s.pants, -0.35));
+    // Uhr am Handgelenk
+    if (opts.watch) Art.wristWatch(ctx, opts.watch, view === 'back' ? 6.9 : 25.1, 26.5 + (view === 'back' ? armL : armR) + 10.6);
     // Halstuch
     if (s.scarf && view === 'front') {
       Art.poly(ctx, [[12.4, 24.6], [19.6, 24.6], [16, 29.5]], s.scarf, OUTLINE, 0.6);
@@ -176,8 +210,20 @@ const Art = {
       Art.rr(ctx, x + 0.4, y + 8.6, 3.8, 4.6, 1.8, s.skin, OUTLINE, 0.7);
       Art.ell(ctx, x + 2.3, y + 13.6, 2.2, 2.1, s.skin, OUTLINE, 0.7);
     } else {
-      const sleeve = s.suit || s.shirt;
-      Art.rr(ctx, x, y, 4.6, 11, 2.2, sleeve, OUTLINE, 0.8);
+      const sleeve = s.suit || s.jacket || s.fur || s.shirt;
+      if (s.sleeve === 'short') {
+        Art.rr(ctx, x, y, 4.6, 6.2, 2.2, sleeve, OUTLINE, 0.8);
+        Art.rr(ctx, x + 0.4, y + 5.6, 3.8, 6.4, 1.8, s.skin, OUTLINE, 0.7);
+      } else {
+        Art.rr(ctx, x, y, 4.6, 11, 2.2, sleeve, OUTLINE, 0.8);
+        if (s.armStripe) {
+          const sx = side === 'L' ? x + 1 : x + 3.6, d = side === 'L' ? 0.9 : -0.9;
+          Art.line(ctx, sx, y + 1.2, sx, y + 9.6, s.armStripe, 0.55);
+          Art.line(ctx, sx + d, y + 1.2, sx + d, y + 9.6, s.armStripe, 0.55);
+        }
+        if (s.goldShine) Art.line(ctx, x + 1.2, y + 1.5, x + 1.6, y + 8, 'rgba(255,255,255,0.5)', 0.7);
+        if (s.cuff) Art.ell(ctx, x + 2.3, y + 10.4, 3, 1.7, s.cuff, OUTLINE, 0.5);
+      }
       Art.ell(ctx, x + 2.3, y + 12.6, 2.2, 2.1, s.skin, OUTLINE, 0.7);
     }
   },
@@ -219,6 +265,118 @@ const Art = {
     }
     ctx.restore();
     Art.rr(ctx, x, y, w, h, r, null, OUTLINE, 0.9);
+  },
+
+  hawaiiPattern(ctx) {
+    ctx.save();
+    Art.rrPath(ctx, 8.5, 25, 15, 16.5, 4.5); ctx.clip();
+    [[10.5, 27.5, '#fff176'], [19.5, 28.5, '#ffffff'], [14, 32.5, '#ffffff'], [21.5, 34, '#fff176'],
+     [10, 36.5, '#ffffff'], [17, 38.5, '#fff176'], [22.5, 40, '#ffffff']].forEach(([x, y, c]) => {
+      Art.ell(ctx, x + 1.4, y + 1.2, 1.4, 0.7, '#2e7d32');
+      for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4; Art.ell(ctx, x + Math.cos(a) * 0.9, y + Math.sin(a) * 0.9, 0.7, 0.7, c); }
+      Art.ell(ctx, x, y, 0.45, 0.45, '#e65100');
+    });
+    ctx.restore();
+    Art.rr(ctx, 8.5, 25, 15, 16.5, 4.5, null, OUTLINE, 0.9);
+    Art.poly(ctx, [[12.6, 25.2], [16, 29], [19.4, 25.2]], '#ffffff', OUTLINE, 0.5);
+  },
+
+  goldShine(ctx) {
+    ctx.save();
+    Art.rrPath(ctx, 8.5, 25, 15, 16.5, 4.5); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 0.8;
+    [[9.5, 36, 13, 27], [18, 40, 22.5, 30], [11, 41, 13.6, 35]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); });
+    ctx.restore();
+  },
+
+  furCoat(ctx, s, view) {
+    const f = s.fur, light = s.furLight;
+    Art.rr(ctx, 7.2, 24.4, 17.6, 23.8, 5, f, OUTLINE, 0.9);
+    ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 0.5;
+    for (let i = 0; i < 18; i++) {
+      const x = 8.6 + ((i * 37) % 15), y = 27.5 + ((i * 53) % 18);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 0.9, y + 1, x + 0.2, y + 2.1); ctx.stroke();
+    }
+    if (view === 'front') {
+      Art.poly(ctx, [[13.4, 25.2], [18.6, 25.2], [16, 31.5]], s.shirt, OUTLINE, 0.5);
+      Art.line(ctx, 16, 31.5, 16, 47.6, Art.shade(f, -0.3), 0.6);
+      [34, 38.5, 43].forEach((y) => Art.ell(ctx, 16.9, y, 0.6, 0.6, '#ffd54f', OUTLINE, 0.3));
+    }
+    for (let i = 0; i < 8; i++) Art.ell(ctx, 8.6 + i * 2.1, 25.2 + Math.sin(i * 1.7) * 0.5, 1.8, 1.6, light, OUTLINE, 0.35);
+    for (let i = 0; i < 8; i++) Art.ell(ctx, 8.4 + i * 2.2, 47.9, 1.5, 1.1, light);
+  },
+
+  // Aussehen der Uhren (am Arm und im Shop)
+  watchStyle: {
+    tikko:   { band: '#7cb342', case: '#c0ca33', face: '#1b2a1b', digital: true },
+    sport:   { band: '#212121', case: '#9e9e9e', face: '#263238', hand: '#ff5252' },
+    taucher: { band: '#90a4ae', case: '#cfd8dc', bezel: '#1565c0', face: '#0d47a1', hand: '#ffffff', links: true },
+    krone:   { band: '#e0b23a', case: '#f2c94c', face: '#fff3cd', hand: '#5d4037', links: true },
+    diamant: { band: '#e0b23a', case: '#f2c94c', face: '#cfeeff', hand: '#37474f', diamonds: true, links: true },
+    platin:  { band: '#e5e4e2', case: '#fafafa', bezel: '#90a4ae', face: '#0b2545', hand: '#e5e4e2', diamonds: true, links: true },
+  },
+
+  wristWatch(ctx, key, x, y) {
+    const w = WATCHES.find((q) => q.key === key);
+    const st = Art.watchStyle[key];
+    if (!w || !st) return;
+    const f = w.size;
+    Art.rr(ctx, x - 3, y - 1.05 * f, 6, 2.1 * f, 0.8, st.band, OUTLINE, 0.5);
+    if (st.digital) {
+      Art.rr(ctx, x - 1.8 * f, y - 1.5 * f, 3.6 * f, 3 * f, 0.7, st.case, OUTLINE, 0.6);
+      Art.rr(ctx, x - 1.2 * f, y - 0.95 * f, 2.4 * f, 1.9 * f, 0.3, st.face);
+      Art.line(ctx, x - 0.75 * f, y, x + 0.75 * f, y, '#76ff03', 0.45);
+      return;
+    }
+    Art.ell(ctx, x, y, 1.8 * f, 1.8 * f, st.case, OUTLINE, 0.6);
+    if (st.bezel) Art.ell(ctx, x, y, 1.5 * f, 1.5 * f, st.bezel);
+    Art.ell(ctx, x, y, 1.18 * f, 1.18 * f, st.face);
+    if (st.diamonds) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; Art.ell(ctx, x + Math.cos(a) * 1.5 * f, y + Math.sin(a) * 1.5 * f, 0.28 * f, 0.28 * f, '#ffffff'); }
+    Art.line(ctx, x, y, x, y - 0.85 * f, st.hand, 0.35);
+    Art.line(ctx, x, y, x + 0.6 * f, y + 0.1, st.hand, 0.35);
+    Art.ell(ctx, x - 0.65 * f, y - 0.7 * f, 0.35 * f, 0.22 * f, 'rgba(255,255,255,0.85)');
+  },
+
+  // grosse Uhr für den Shop (Einheit 34 x 64, senkrecht mit Armband)
+  drawWatchBig(ctx, key) {
+    const w = WATCHES.find((q) => q.key === key);
+    const st = Art.watchStyle[key];
+    const r = 9 + w.size * 3.2;
+    const cx = 17, cy = 32;
+    Art.rr(ctx, cx - 6.5, 1, 13, 62, 4, st.band, OUTLINE, 1);
+    if (st.links) {
+      for (let y = 5; y < 62; y += 4.2) { if (Math.abs(y - cy) > r) Art.line(ctx, cx - 6, y, cx + 6, y, 'rgba(0,0,0,0.22)', 0.7); }
+    } else {
+      for (let y = 6; y < 62; y += 9) { if (Math.abs(y - cy) > r + 2) Art.ell(ctx, cx, y, 1, 1, 'rgba(0,0,0,0.35)'); }
+    }
+    if (st.digital) {
+      Art.rr(ctx, cx - r, cy - r * 0.95, 2 * r, 1.9 * r, 5, st.case, OUTLINE, 1.2);
+      Art.rr(ctx, cx - r + 3, cy - r * 0.95 + 3.5, 2 * r - 6, 1.9 * r - 7, 2, st.face);
+      Art.text(ctx, '12:00', cx, cy + 0.5, 7, '#76ff03', 700);
+      Art.rr(ctx, cx + r - 0.5, cy - 3, 2.5, 6, 1, st.case, OUTLINE, 0.6);
+      return;
+    }
+    Art.rr(ctx, cx + r - 1, cy - 2.6, 4, 5.2, 1.2, st.case, OUTLINE, 0.7);
+    Art.ell(ctx, cx, cy, r, r, st.case, OUTLINE, 1.2);
+    if (st.bezel) {
+      Art.ell(ctx, cx, cy, r - 1.6, r - 1.6, st.bezel);
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; Art.line(ctx, cx + Math.cos(a) * (r - 3.2), cy + Math.sin(a) * (r - 3.2), cx + Math.cos(a) * (r - 2), cy + Math.sin(a) * (r - 2), '#ffffff', 0.7); }
+    }
+    const fr = st.bezel ? r - 4 : r - 2.2;
+    const g = ctx.createRadialGradient(cx - 2, cy - 3, 1, cx, cy, fr);
+    g.addColorStop(0, Art.shade(st.face, 0.25)); g.addColorStop(1, st.face);
+    ctx.beginPath(); ctx.arc(cx, cy, fr, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6;
+      if (st.diamonds) Art.ell(ctx, cx + Math.cos(a) * (fr - 1.8), cy + Math.sin(a) * (fr - 1.8), 0.9, 0.9, '#ffffff', 'rgba(0,0,0,0.3)', 0.3);
+      else Art.line(ctx, cx + Math.cos(a) * (fr - 2.4), cy + Math.sin(a) * (fr - 2.4), cx + Math.cos(a) * (fr - 0.8), cy + Math.sin(a) * (fr - 0.8), st.hand, 0.8);
+    }
+    if (key === 'sport') { Art.ell(ctx, cx, cy + 4, 2, 2, null, '#9e9e9e', 0.5); Art.ell(ctx, cx - 4, cy, 2, 2, null, '#9e9e9e', 0.5); }
+    Art.line(ctx, cx, cy, cx, cy - fr * 0.72, st.hand, 1.2);
+    Art.line(ctx, cx, cy, cx + fr * 0.5, cy + fr * 0.15, st.hand, 1.2);
+    Art.ell(ctx, cx, cy, 0.9, 0.9, st.hand);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(cx - fr * 0.35, cy - fr * 0.45, fr * 0.45, fr * 0.2, -0.5, 0, Math.PI * 2); ctx.fill();
   },
 
   baguette(ctx, hx, hy, skin) {
@@ -312,7 +470,7 @@ const Art = {
     if (mood === 'angry') {
       Art.ell(ctx, 12.8, ey + 0.3, 1, 1, '#2a1c14');
       Art.ell(ctx, 19.2, ey + 0.3, 1, 1, '#2a1c14');
-    } else if (s.ivan) {
+    } else if (s.ivanFace) {
       // lachende, leicht zusammengekniffene Augen
       Art.ell(ctx, 12.8, ey + 0.1, 1.25, 1.15, '#2a1c14');
       Art.ell(ctx, 19.2, ey + 0.1, 1.25, 1.15, '#2a1c14');
@@ -336,8 +494,8 @@ const Art = {
       Art.line(ctx, 10.8, 8.6, 14.3, 10.2, browC, 1.2);
       Art.line(ctx, 21.2, 8.6, 17.7, 10.2, browC, 1.2);
     } else {
-      Art.line(ctx, 11, 9.7, 14.2, 9.3, browC, s.ivan ? 1.35 : 1);
-      Art.line(ctx, 17.8, 9.3, 21, 9.7, browC, s.ivan ? 1.35 : 1);
+      Art.line(ctx, 11, 9.7, 14.2, 9.3, browC, s.ivanFace ? 1.35 : 1);
+      Art.line(ctx, 17.8, 9.3, 21, 9.7, browC, s.ivanFace ? 1.35 : 1);
     }
     // Wimpern
     if (s.lashes && mood !== 'angry') {
@@ -747,6 +905,7 @@ const Art = {
 // ------------------------------------------------------------
 const IVAN_SPEC = {
   ivan: true,
+  ivanFace: true,
   skin: '#f1c3a1',
   hair: { style: 'buzz', color: '#3a281c' },
   beard: '#6b4529',
@@ -773,3 +932,47 @@ const CUSTOMER_SPECS = [
   { french: true, skin: '#f8dcc4', hair: { style: 'long', color: '#6d3b1f' }, beret: '#c62828', shirt: '#ffffff', tricolore: true, skirt: true, pants: '#ef4135', lashes: true, lips: '#c62828', baguette: true, flag: true },
   { french: true, skin: '#eec39a', hair: { style: 'beret', color: '#3e2723' }, beret: '#1d1d2b', mustache: '#3e2723', shirt: '#ffffff', breton: true, scarf: '#ef4135', pants: '#1d3557', baguette: true, flag: true },
 ];
+
+// ------------------------------------------------------------
+//  Ivans Kleider – Ivan bleibt Ivan (Kopf, Bart), nur die Kleider wechseln
+// ------------------------------------------------------------
+const IVAN_OUTFITS = {
+  weste:   { ivan: true, shirt: '#f7f7f5', pants: '#5b4130', belt: '#3a2a1e', shoes: '#2b1d14' },
+  trainer: { shirt: '#1e3a8a', pants: '#1e3a8a', shoes: '#f5f5f5', tracksuit: true, armStripe: '#ffffff', legStripe: '#ffffff' },
+  hawaii:  { shirt: '#ff7043', hawaii: true, sleeve: 'short', shorts: true, pants: '#5b7c99', shoes: '#8d6e63' },
+  leder:   { shirt: '#eeeeee', jacket: '#262626', pants: '#3d5a80', shoes: '#212121' },
+  anzug:   { shirt: '#ffffff', suit: '#263046', tie: '#c62828', pants: '#263046', shoes: '#111111' },
+  pelz:    { shirt: '#f5f5f5', fur: '#8d6e63', furLight: '#efe6dc', cuff: '#efe6dc', pants: '#212121', shoes: '#111111' },
+  gold:    { shirt: '#1d1d1d', suit: '#d4a72c', goldShine: true, chain: true, pants: '#d4a72c', shoes: '#111111' },
+};
+
+function ivanSpec(outfit) {
+  return Object.assign(
+    { skin: IVAN_SPEC.skin, hair: IVAN_SPEC.hair, beard: IVAN_SPEC.beard, brow: IVAN_SPEC.brow, grin: true, ivanFace: true },
+    IVAN_OUTFITS[outfit] || IVAN_OUTFITS.weste,
+  );
+}
+
+// Erstellt (falls nötig) die Grafiken von Ivan mit Outfit + Uhr, gibt den Namen zurück
+Art.ensureIvan = function (scene, outfit, watch) {
+  const prefix = `iv_${outfit || 'weste'}_${watch || 'none'}`;
+  if (!scene.textures.exists(prefix + '_front_0')) {
+    const spec = ivanSpec(outfit);
+    ['front', 'back'].forEach((view) => [0, 1, 2].forEach((f) => {
+      const { c, ctx } = Art.canvas(32, 56);
+      Art.drawPerson(ctx, spec, { view, frame: f, watch });
+      Art.addTex(scene, `${prefix}_${view}_${f}`, c);
+    }));
+  }
+  return prefix;
+};
+
+Art.ensureIvanBig = function (scene, outfit, watch, scale = 8) {
+  const key = `ivbig_${outfit || 'weste'}_${watch || 'none'}_${scale}`;
+  if (!scene.textures.exists(key)) {
+    const { c, ctx } = Art.canvas(32, 56, scale);
+    Art.drawPerson(ctx, ivanSpec(outfit), { watch });
+    Art.addTex(scene, key, c);
+  }
+  return key;
+};

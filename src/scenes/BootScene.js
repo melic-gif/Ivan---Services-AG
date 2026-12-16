@@ -19,9 +19,7 @@ class BootScene extends Phaser.Scene {
     };
 
     // ---------- Ivan ----------
-    ['front', 'back'].forEach((view) => [0, 1, 2].forEach((f) =>
-      tex(`ivan_${view}_${f}`, 32, 56, (ctx) => Art.drawPerson(ctx, IVAN_SPEC, { view, frame: f }))));
-    tex('ivan_big', 32, 56, (ctx) => Art.drawPerson(ctx, IVAN_SPEC, {}), 8);
+    Art.ensureIvan(this, Save.data.outfit, Save.data.watch);
     tex('ivan_face', 32, 25, (ctx) => { ctx.translate(0, 0); Art.drawHeadFront(ctx, IVAN_SPEC, 'happy'); }, 3);
 
     // ---------- Kunden ----------
@@ -43,6 +41,10 @@ class BootScene extends Phaser.Scene {
     tex('ic_door', 28, 28, (ctx) => Art.icons.door(ctx));
     tex('ic_box', 28, 28, (ctx) => Art.icons.box(ctx));
     tex('ic_watch', 28, 28, (ctx) => Art.icons.watch(ctx));
+    WATCHES.forEach((w) => {
+      tex('watchbig_' + w.key, 34, 64, (ctx) => Art.drawWatchBig(ctx, w.key), 4);
+      tex('wicon_' + w.key, 28, 28, (ctx) => { ctx.translate(7.2, 0.5); ctx.scale(0.4, 0.42); Art.drawWatchBig(ctx, w.key); }, 3);
+    });
     tex('ic_coin', 24, 24, (ctx) => Art.icons.coin(ctx));
     tex('ic_laptop', 28, 24, (ctx) => Art.icons.laptop(ctx));
     tex('ic_star', 32, 32, (ctx) => Art.icons.star(ctx, true));

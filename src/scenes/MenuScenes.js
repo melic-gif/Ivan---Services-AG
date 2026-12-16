@@ -16,7 +16,7 @@ class MenuScene extends Phaser.Scene {
 
     // Ivan gross
     const shadow = this.add.ellipse(250, 470, 120, 22, 0x000000, 0.3);
-    const ivan = this.add.image(250, 476, 'ivan_big').setOrigin(0.5, 1).setScale(0.62);
+    const ivan = this.add.image(250, 476, Art.ensureIvanBig(this, sv.outfit, sv.watch)).setOrigin(0.5, 1).setScale(0.62);
     this.tweens.add({ targets: ivan, y: 468, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.tweens.add({ targets: shadow, scaleX: 0.9, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     UI.text(this, 250, 500, 'Ivan Knezevic', 22, '#ffffff', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 5 }).setOrigin(0.5);
@@ -27,12 +27,12 @@ class MenuScene extends Phaser.Scene {
 
     UI.panel(this, 470, 160, 380, 360, 0x1f2430, 0.88, 0xe0b23a);
     UI.button(this, 660, 214, 320, 62, `Spielen – Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261, size: 26 });
-    UI.button(this, 660, 290, 320, 52, 'Luxus-Boutique', () => this.scene.start('Shop', { inGame: false }), { color: 0xe0b23a });
+    UI.button(this, 660, 290, 320, 52, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a });
     UI.button(this, 660, 354, 320, 52, "So geht's", () => { this.scene.pause(); this.scene.launch('Help', { back: 'Menu' }); }, { color: 0x90caf9 });
 
     UI.img(this, 560, 412, 'ic_coin', 1);
     UI.text(this, 578, 412, fmtMoney(sv.money), 20, '#ffe066', { fontStyle: 'bold' }).setOrigin(0, 0.5);
-    UI.text(this, 660, 442, `Bester Tag: ${fmtMoney(sv.bestDay)}  ·  Uhren ${sv.watches.length}/${WATCHES.length}  ·  Autos ${sv.cars.length}/${CARS.length}`, 13, '#cfd8dc').setOrigin(0.5);
+    UI.text(this, 660, 442, `Bester Tag: ${fmtMoney(sv.bestDay)} · Uhren ${sv.watches.length}/${WATCHES.length} · Kleider ${sv.outfits.length}/${CLOTHES.length} · Autos ${sv.cars.length}/${CARS.length}`, 12, '#cfd8dc').setOrigin(0.5);
 
     let confirm = false;
     const reset = UI.button(this, 660, 488, 220, 36, 'Neu anfangen', () => {
@@ -62,7 +62,7 @@ class HelpScene extends Phaser.Scene {
       '• Pizza in der Hand? Oben auf «In den Ofen» bzw. «Abgeben» tippen – Ivan bringt sie hin.',
       '• Ofen voll? Fertige Pizzas werden beim Reinschieben getauscht – sonst am Arbeitstisch ablegen.',
       '• Die Zeit läuft immer weiter, auch in den Minispielen. Behalte den Ofen oben im Blick!',
-      '• Die Luxus-Boutique ist gegenüber: Uhren und Luxusautos kaufen (dort steht die Zeit still).',
+      '• Gegenüber: Kleider-Shop (Trainer, Anzug, Pelzmantel …) und Luxus-Boutique (Uhren, Autos).',
       '',
       'Steuerung: Antippen / Klicken = hinlaufen und benutzen.',
       'Am PC: WASD/Pfeiltasten = laufen, E/Leertaste = benutzen, ESC = Pause.',
@@ -118,19 +118,27 @@ class SummaryScene extends Phaser.Scene {
     UI.text(this, 250, yEnd + 28, 'Kontostand', 17, '#333333');
     UI.text(this, 710, yEnd + 28, fmtMoney(sv.money), 17, '#1d1d1d', { fontStyle: 'bold' }).setOrigin(1, 0);
 
-    UI.button(this, 360, 478, 210, 48, 'Luxus-Boutique', () => this.scene.start('Shop', { inGame: false }), { color: 0xe0b23a });
+    UI.button(this, 360, 478, 210, 48, 'Einkaufen', () => this.scene.start('Shop', { inGame: false, section: 'all' }), { color: 0xe0b23a });
     UI.button(this, 600, 478, 210, 48, `Tag ${sv.day} starten`, () => this.scene.start('Game'), { color: 0xf4a261 });
   }
 }
 
-// Luxus-Boutique: aus dem Menü, nach Feierabend oder direkt im Spiel (Gebäude gegenüber)
+// Einkaufen: Luxus-Boutique (Uhren, Autos), Kleider-Shop (Kleider) oder alles (aus Menü / nach Feierabend)
+const SHOP_SECTIONS = {
+  boutique: { title: 'LUXUS-BOUTIQUE', tabs: [['watches', 'Uhren'], ['cars', 'Autos']], bg: [0x2b2b3a, 0x14141c], accent: 0xe0b23a, accentCss: '#f2d27a', card: 0x262633 },
+  mode:     { title: 'KLEIDER-SHOP', tabs: [['clothes', 'Kleider']], bg: [0x4a1f3a, 0x24101d], accent: 0xec407a, accentCss: '#ff9ec4', card: 0x3a1f30 },
+  all:      { title: 'EINKAUFEN', tabs: [['watches', 'Uhren'], ['clothes', 'Kleider'], ['cars', 'Autos']], bg: [0x2b2b3a, 0x14141c], accent: 0xe0b23a, accentCss: '#f2d27a', card: 0x262633 },
+};
+
 class ShopScene extends Phaser.Scene {
   constructor() { super('Shop'); }
 
   init(data) {
     data = data || {};
     if (data.inGame !== undefined) this.inGame = !!data.inGame;
-    if (!data.keepTab) this.tab = 'watches';
+    if (data.section) this.section = data.section;
+    if (!this.section) this.section = 'all';
+    if (!data.keepTab) this.tab = SHOP_SECTIONS[this.section].tabs[0][0];
   }
 
   create() {
@@ -142,41 +150,44 @@ class ShopScene extends Phaser.Scene {
     }
   }
 
-  refresh() { this.scene.restart({ inGame: this.inGame, keepTab: true }); }
+  refresh() { this.scene.restart({ inGame: this.inGame, section: this.section, keepTab: true }); }
 
   build() {
     const sv = Save.data;
-    // Boutique-Innenraum
+    const sec = SHOP_SECTIONS[this.section];
     const g = this.add.graphics();
-    g.fillGradientStyle(0x2b2b3a, 0x2b2b3a, 0x14141c, 0x14141c, 1);
+    g.fillGradientStyle(sec.bg[0], sec.bg[0], sec.bg[1], sec.bg[1], 1);
     g.fillRect(0, 0, GAME_W, GAME_H);
-    g.fillStyle(0xe0b23a, 0.07);
+    g.fillStyle(sec.accent, 0.07);
     for (let x = 60; x < GAME_W; x += 140) g.fillTriangle(x, 64, x - 60, GAME_H, x + 60, GAME_H);
     g.fillStyle(0x0e0e14, 1); g.fillRect(0, 0, GAME_W, 64);
-    g.fillStyle(0xe0b23a, 1); g.fillRect(0, 63, GAME_W, 2);
+    g.fillStyle(sec.accent, 1); g.fillRect(0, 63, GAME_W, 2);
 
-    UI.text(this, 24, 32, 'LUXUS-BOUTIQUE', 28, '#f2d27a', { fontStyle: 'bold' }).setOrigin(0, 0.5);
-    UI.img(this, 712, 32, 'ic_coin', 1.2);
-    UI.text(this, 732, 32, fmtMoney(sv.money), 24, '#ffe066', { fontStyle: 'bold' }).setOrigin(0, 0.5);
+    UI.text(this, 22, 32, sec.title, 26, sec.accentCss, { fontStyle: 'bold' }).setOrigin(0, 0.5);
+    UI.img(this, 724, 32, 'ic_coin', 1.2);
+    UI.text(this, 744, 32, fmtMoney(sv.money), 22, '#ffe066', { fontStyle: 'bold' }).setOrigin(0, 0.5);
 
-    const tabBtn = (x, label, key) => UI.button(this, x, 32, 120, 40, label, () => { this.tab = key; this.refresh(); },
-      { color: this.tab === key ? 0xe0b23a : 0x5c6470, textColor: this.tab === key ? '#1d1d1d' : '#ffffff' });
-    tabBtn(400, 'Uhren', 'watches');
-    tabBtn(530, 'Autos', 'cars');
+    if (sec.tabs.length > 1) {
+      sec.tabs.forEach(([key, label], i) => {
+        const on = this.tab === key;
+        UI.button(this, 330 + i * 118, 32, 108, 38, label, () => { this.tab = key; this.refresh(); },
+          { color: on ? sec.accent : 0x5c6470, textColor: on ? '#1d1d1d' : '#ffffff', size: 16 });
+      });
+    }
 
-    const items = this.tab === 'watches' ? WATCHES : CARS;
+    const items = this.tab === 'watches' ? WATCHES : this.tab === 'cars' ? CARS : CLOTHES;
     items.forEach((it, i) => {
-      const col = i % 3, row = Math.floor(i / 3);
-      this.card(165 + col * 315, 172 + row * 200, it);
+      const col = i % 4, row = Math.floor(i / 4);
+      this.card(130 + col * 233, 170 + row * 196, it, sec);
     });
 
     if (this.inGame) {
-      UI.button(this, GAME_W / 2, 506, 300, 44, 'Zurück in den Laden', () => this.leave(), { color: 0xf4a261 });
-      UI.text(this, GAME_W / 2, 532, 'In der Boutique steht die Zeit still.', 11, '#b0bec5').setOrigin(0.5);
+      UI.button(this, GAME_W / 2, 510, 300, 42, 'Zurück in den Laden', () => this.leave(), { color: 0xf4a261 });
+      UI.text(this, GAME_W / 2, 534, 'Beim Einkaufen steht die Zeit still.', 11, '#b0bec5').setOrigin(0.5);
       this.input.keyboard.on('keydown-ESC', () => this.leave());
     } else {
-      UI.button(this, 200, 506, 220, 44, 'Zum Menü', () => this.scene.start('Menu'), { color: 0x90a4ae });
-      UI.button(this, 760, 506, 260, 44, `Weiter: Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261 });
+      UI.button(this, 160, 510, 200, 42, 'Zum Menü', () => this.scene.start('Menu'), { color: 0x90a4ae });
+      UI.button(this, 800, 510, 240, 42, `Weiter: Tag ${sv.day}`, () => this.scene.start('Game'), { color: 0xf4a261 });
     }
   }
 
@@ -191,59 +202,64 @@ class ShopScene extends Phaser.Scene {
     });
   }
 
-  card(cx, cy, it) {
+  card(cx, cy, it, sec) {
     const sv = Save.data;
-    const isWatch = this.tab === 'watches';
-    const owned = isWatch ? sv.watches.includes(it.key) : sv.cars.includes(it.key);
-    // Vitrine
+    const tab = this.tab;
+    const list = tab === 'watches' ? sv.watches : tab === 'cars' ? sv.cars : sv.outfits;
+    const owned = list.includes(it.key);
+    const W2 = 108, H2 = 88;
     const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.35); g.fillRoundedRect(cx - 141, cy - 81, 290, 176, 14);
-    g.fillStyle(owned ? 0x3a3426 : 0x262633, 1); g.fillRoundedRect(cx - 145, cy - 88, 290, 176, 14);
-    g.fillStyle(0xffffff, 0.05); g.fillRoundedRect(cx - 135, cy - 80, 270, 86, 10);
-    g.lineStyle(2, 0xe0b23a, owned ? 1 : 0.55); g.strokeRoundedRect(cx - 145, cy - 88, 290, 176, 14);
-    g.fillStyle(0xe0b23a, 0.18); g.fillEllipse(cx, cy + 2, 170, 12);
+    g.fillStyle(0x000000, 0.35); g.fillRoundedRect(cx - W2 + 4, cy - H2 + 7, W2 * 2, H2 * 2, 14);
+    g.fillStyle(owned ? 0x3a3426 : sec.card, 1); g.fillRoundedRect(cx - W2, cy - H2, W2 * 2, H2 * 2, 14);
+    g.fillStyle(0xffffff, 0.05); g.fillRoundedRect(cx - W2 + 8, cy - H2 + 8, W2 * 2 - 16, 92, 10);
+    g.lineStyle(2, sec.accent, owned ? 1 : 0.5); g.strokeRoundedRect(cx - W2, cy - H2, W2 * 2, H2 * 2, 14);
+    g.fillStyle(sec.accent, 0.18); g.fillEllipse(cx, cy + 6, 150, 12);
 
-    if (isWatch) {
-      g.fillStyle(0x3e2723, 1); g.fillRoundedRect(cx - 13, cy - 78, 26, 76, 6);
-      g.fillStyle(it.color, 1); g.fillCircle(cx, cy - 40, 25);
-      g.fillStyle(0xffffff, 1); g.fillCircle(cx, cy - 40, 19);
-      g.lineStyle(3, 0x1d1d1d, 1); g.lineBetween(cx, cy - 40, cx, cy - 54); g.lineBetween(cx, cy - 40, cx + 10, cy - 36);
-      g.fillStyle(0xffffff, 0.5); g.fillEllipse(cx - 7, cy - 49, 10, 5);
-      if (it.key === 'diamant') { g.fillStyle(0xffffff, 1); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.fillCircle(cx + Math.cos(a) * 22, cy - 40 + Math.sin(a) * 22, 2.4); } }
+    if (tab === 'watches') {
+      this.add.image(cx, cy - 36, 'watchbig_' + it.key).setScale(0.36);
+    } else if (tab === 'cars') {
+      const sc = Math.min(1.9, 196 / (it.len + 8));
+      UI.img(this, cx, cy + 4, 'lux_' + it.key, sc).setOrigin(0.5, 0.93);
     } else {
-      const sc = Math.min(2, 230 / (it.len + 8));
-      UI.img(this, cx, cy, 'lux_' + it.key, sc).setOrigin(0.5, 0.93);
+      const key = Art.ensureIvanBig(this, it.key, null, 4);
+      this.add.image(cx, cy + 8, key).setOrigin(0.5, 1).setScale(0.43);
     }
-    UI.text(this, cx, cy + 10, it.name, 17, '#f5f5f5', { fontStyle: 'bold' }).setOrigin(0.5, 0);
-    UI.text(this, cx, cy + 32, fmtMoney(it.price), 15, '#f2d27a').setOrigin(0.5, 0);
+    UI.text(this, cx, cy + 14, it.name, 16, '#f5f5f5', { fontStyle: 'bold' }).setOrigin(0.5, 0);
+    UI.text(this, cx, cy + 35, it.price ? fmtMoney(it.price) : 'hat Ivan schon', 14, sec.accentCss).setOrigin(0.5, 0);
 
     let label, enabled, color = 0x81c784, action;
     if (owned) {
-      if (isWatch) {
-        const worn = sv.watch === it.key;
-        label = worn ? 'Ivan trägt sie' : 'Anziehen';
+      if (tab === 'cars') { label = 'Auf Ivans Parkplatz'; enabled = false; }
+      else {
+        const worn = tab === 'watches' ? sv.watch === it.key : sv.outfit === it.key;
+        label = worn ? 'Ivan trägt es' : 'Anziehen';
+        if (tab === 'watches' && worn) label = 'Ivan trägt sie';
         enabled = !worn;
         color = 0x90caf9;
-        action = () => { sv.watch = it.key; Save.save(); this.refresh(); };
-      } else {
-        label = 'Auf Ivans Parkplatz';
-        enabled = false;
+        action = () => {
+          if (tab === 'watches') sv.watch = it.key; else sv.outfit = it.key;
+          Save.save();
+          this.flash = { x: cx, y: cy - 40, text: 'Angezogen!' };
+          this.refresh();
+        };
       }
     } else {
       label = 'Kaufen';
       enabled = sv.money >= it.price;
-      color = 0xe0b23a;
+      color = sec.accent;
       action = () => {
         if (sv.money < it.price) return;
         sv.money -= it.price;
-        if (isWatch) { sv.watches.push(it.key); sv.watch = it.key; } else sv.cars.push(it.key);
+        if (tab === 'watches') { sv.watches.push(it.key); sv.watch = it.key; }
+        else if (tab === 'cars') sv.cars.push(it.key);
+        else { sv.outfits.push(it.key); sv.outfit = it.key; }
         Save.save();
         Sfx.cash(this);
-        this.flash = { x: cx, y: cy - 40, text: 'Gekauft!' };
+        this.flash = { x: cx, y: cy - 40, text: tab === 'cars' ? 'Gekauft!' : 'Gekauft & angezogen!' };
         this.refresh();
       };
     }
-    const b = UI.button(this, cx, cy + 68, 200, 34, label, () => action && action(), { color, size: 15 });
+    const b = UI.button(this, cx, cy + 68, 184, 32, label, () => action && action(), { color, size: 14 });
     b.setEnabled(enabled);
     if (!owned && !enabled) b.setLabel('Noch zu teuer');
   }

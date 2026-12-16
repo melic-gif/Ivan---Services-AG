@@ -11,6 +11,8 @@ const Save = {
       watches: [],      // gekaufte Uhren (keys)
       cars: [],         // gekaufte Autos (keys)
       watch: null,      // getragene Uhr (key)
+      outfits: ['weste'], // gekaufte Kleider
+      outfit: 'weste',  // getragenes Outfit
       totalEarned: 0,
       bestDay: 0,
     };

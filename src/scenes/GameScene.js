@@ -202,17 +202,19 @@ class GameScene extends Phaser.Scene {
     // Häuser & Boutique
     this.houses = [];
     L.buildings.forEach((b, i) => {
-      this.stationZone(b.cx - L.bW / 2, L.bTop, L.bW, 166, b.type === 'boutique' ? 'boutique' : 'house' + i);
+      this.stationZone(b.cx - L.bW / 2, L.bTop, L.bW, 166, b.type === 'house' ? 'house' + i : b.type);
       if (b.type !== 'house') return;
       const glow = this.add.rectangle(b.cx, 169, 30, 50, 0xffd166, 0.0).setDepth(5);
       this.houses.push({ idx: i, num: i + 1, cx: b.cx, job: null, marker: null, glow, newDoor: null });
     });
-    const bq = L.buildings[3];
-    this.boutiqueSpot = { x: bq.cx + 52, y: L.doorSpotY };
+    const bq = L.buildings.find((b) => b.type === 'boutique');
+    const md = L.buildings.find((b) => b.type === 'mode');
+    this.boutiqueSpot = { x: bq.cx + 50, y: L.doorSpotY };
+    this.modeSpot = { x: md.cx + 50, y: L.doorSpotY };
     // Glitzern an der Boutique
     this.time.addEvent({
       delay: 700, loop: true, callback: () => {
-        const s = UI.img(this, bq.cx - 98 + rand(14, 140), rand(130, 184), 'sparkle', rand(0.6, 1.1)).setDepth(6).setAlpha(0);
+        const s = UI.img(this, bq.cx - 76 + rand(4, 96), rand(132, 182), 'sparkle', rand(0.6, 1.1)).setDepth(6).setAlpha(0);
         this.tweens.add({ targets: s, alpha: 1, angle: 90, duration: 400, yoyo: true, onComplete: () => s.destroy() });
       },
     });
@@ -273,17 +275,25 @@ class GameScene extends Phaser.Scene {
     });
     this.physics.add.collider(this.feet, this.walls);
 
-    this.ivan = UI.img(this, 0, 0, 'ivan_front_0').setOrigin(0.5, 1);
+    this.refreshLook();
+    this.ivan = UI.img(this, 0, 0, this.ivanPrefix + '_front_0').setOrigin(0.5, 1);
     this.ivanName = UI.text(this, 0, 0, 'Ivan', 10, '#ffffff', { fontStyle: 'bold', stroke: '#1f2430', strokeThickness: 3 }).setOrigin(0.5, 0);
     this.carryIcon = UI.img(this, 0, 0, 'ic_pizza', 0.9).setVisible(false);
-    this.watchDot = this.add.circle(0, 0, 1.9, 0xffffff).setStrokeStyle(1, 0x2b2118).setVisible(false);
-    this.refreshWatch();
+    // teure Uhren glitzern am Handgelenk
+    this.wrist = { x: 0, y: 0 };
+    this.time.addEvent({
+      delay: 900, loop: true, callback: () => {
+        const w = WATCHES.find((q) => q.key === this.sv.watch);
+        if (!w || !w.sparkle || this.busy) return;
+        const sp = UI.img(this, this.wrist.x + rand(-2, 2), this.wrist.y + rand(-3, 1), 'sparkle', rand(0.7, 1.1)).setDepth(this.ivan.depth + 2).setAlpha(0);
+        this.tweens.add({ targets: sp, alpha: 1, angle: 90, duration: 300, yoyo: true, onComplete: () => sp.destroy() });
+      },
+    });
   }
 
-  refreshWatch() {
-    const w = WATCHES.find((x) => x.key === this.sv.watch);
-    this.watchDot.setVisible(!!w);
-    if (w) this.watchDot.setFillStyle(w.color);
+  // Ivans Aussehen (Kleider + Uhr) aktualisieren
+  refreshLook() {
+    this.ivanPrefix = Art.ensureIvan(this, this.sv.outfit, this.sv.watch);
   }
 
   // ============================================================
@@ -342,7 +352,7 @@ class GameScene extends Phaser.Scene {
 
   refreshHudWatch() {
     const w = WATCHES.find((x) => x.key === this.sv.watch);
-    this.hudWatchIcon.setAlpha(w ? 1 : 0.3);
+    this.hudWatchIcon.setTexture(w ? 'wicon_' + w.key : 'ic_watch').setAlpha(w ? 1 : 0.3);
     this.hudWatch.setText(w ? w.name : 'keine Uhr').setColor(w ? '#e0b23a' : '#78909c');
   }
 
@@ -444,13 +454,14 @@ class GameScene extends Phaser.Scene {
     if (id === 'oven') return L.ovenSpot;
     if (id === 'laptop') return L.laptopSpot;
     if (id === 'boutique') return this.boutiqueSpot;
+    if (id === 'mode') return this.modeSpot;
     if (id.startsWith('bay')) return { x: L.bays[+id.slice(3)].cx, y: L.baySpotY };
     if (id.startsWith('house')) return { x: L.buildings[+id.slice(5)].cx, y: L.doorSpotY };
     return { x: this.feet.x, y: this.feet.y };
   }
 
   allStations() {
-    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'boutique'];
+    return ['counter', 'prep', 'oven', 'laptop', 'bay0', 'bay1', 'house0', 'house1', 'house2', 'mode', 'boutique'];
   }
 
   nearestStation(r) {
@@ -530,11 +541,11 @@ class GameScene extends Phaser.Scene {
     const frame = moving ? (Math.floor(this.walkT / 0.14) % 2) + 1 : 0;
     const bob = moving ? Math.abs(Math.sin(this.walkT * 22)) * -1.2 : 0;
     const x = f.x, y = f.y + 4;
-    this.ivan.setTexture(`ivan_${this.ivanView}_${frame}`).setPosition(x, y + bob).setFlipX(this.ivanFlip).setDepth(y);
+    this.ivan.setTexture(`${this.ivanPrefix}_${this.ivanView}_${frame}`).setPosition(x, y + bob).setFlipX(this.ivanFlip).setDepth(y);
     this.ivanName.setPosition(x, y + 2).setDepth(y + 1);
     this.carryIcon.setPosition(x, y - 64 + bob).setDepth(y + 3);
-    const side = (this.ivanView === 'back') !== this.ivanFlip ? 1 : -1;
-    this.watchDot.setPosition(x + side * 9.1, y - 14 + bob).setDepth(y + 2);
+    const side = (this.ivanView === 'back') !== this.ivanFlip ? -1 : 1;
+    this.wrist = { x: x + side * 9.1, y: y - 17 + bob };
 
     if (!this.path.length) this.marker.setVisible(false);
 
@@ -667,6 +678,8 @@ class GameScene extends Phaser.Scene {
   luxuryComment(o) {
     const pool = [];
     if (this.sv.watch) pool.push('Schöne Uhr, Ivan!', 'Mit der Uhr bist du nie zu spät!');
+    if (['diamant', 'platin'].includes(this.sv.watch)) pool.push('Sind das echte Diamanten?!');
+    if (OUTFIT_COMMENTS[this.sv.outfit]) pool.push(...OUTFIT_COMMENTS[this.sv.outfit], ...OUTFIT_COMMENTS[this.sv.outfit]);
     if (this.sv.cars.length) pool.push('Wow, ist das dein Auto da drüben?', 'Ivan, du fährst ja wie ein König!');
     if (!pool.length || Math.random() > 0.35) return;
     pool.push('Läuft gut bei dir, oder?');
@@ -682,7 +695,8 @@ class GameScene extends Phaser.Scene {
     if (id === 'prep') return this.usePrep();
     if (id === 'oven') return this.useOven();
     if (id === 'laptop') return this.useLaptop();
-    if (id === 'boutique') return this.openBoutique();
+    if (id === 'boutique') return this.openShop('boutique');
+    if (id === 'mode') return this.openShop('mode');
     if (id.startsWith('bay')) return this.useCar(+id.slice(3));
     if (id.startsWith('house')) return this.useHouse(+id.slice(5));
   }
@@ -803,17 +817,16 @@ class GameScene extends Phaser.Scene {
     }));
   }
 
-  // ---------- Boutique ----------
-  openBoutique() {
+  // ---------- Boutique & Kleider-Shop ----------
+  openShop(section) {
     if (this.busy) return;
-    this.toast('Willkommen in der Luxus-Boutique!');
     this.scene.pause();
-    this.scene.launch('Shop', { inGame: true });
+    this.scene.launch('Shop', { inGame: true, section });
   }
 
   onResume() {
     this.parkLuxuryCars();
-    this.refreshWatch();
+    this.refreshLook();
     this.refreshHudWatch();
   }
 

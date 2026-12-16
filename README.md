@@ -41,9 +41,12 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
   Bonjour!
 - Die Zeit läuft immer weiter – auch während der Minispiele.
 - Ein Tag dauert 4 Minuten (08:00–18:00). Danach gibt es eine Abrechnung.
-- **Luxus-Boutique:** das schwarz-goldene Gebäude gegenüber. Ivan läuft hin und kauft
-  Uhren (trägt er dann am Handgelenk) und Luxusautos (parken danach auf Ivans Parkplatz).
-  In der Boutique steht die Zeit still. Sie ist auch über das Menü und nach Feierabend erreichbar.
+- **Luxus-Boutique** (schwarz-gold, gegenüber): 6 Uhren von der Plastikuhr (200 Fr.) bis zum
+  Platin Meisterwerk (250'000 Fr.). Ivan trägt die Uhr sichtbar am Handgelenk – je teurer,
+  desto grösser, die teuersten glitzern. Ausserdem Luxusautos, die danach auf Ivans Parkplatz stehen.
+- **Kleider-Shop** (rosa, gegenüber): Trainer, Hawaiihemd, Lederjacke, Massanzug, Pelzmantel
+  und Goldanzug. Ivan trägt danach wirklich, was du kaufst – und die Kunden reden darüber.
+- Beim Einkaufen steht die Zeit still. Über das Menü und nach Feierabend kann man auch einkaufen.
 
 **Steuerung:** Antippen/Klicken = hinlaufen und benutzen.
 Am PC zusätzlich WASD/Pfeiltasten, E/Leertaste = benutzen, ESC = Pause.
@@ -75,13 +78,13 @@ Fast alles lässt sich in `src/data.js` ändern, z.B.:
 - `CFG.queuePatience`, `pizzaPatience`, `carPatience`, `doorPatience` – Geduld der Kunden
 - `CFG.spawnStart` / `spawnMin` – wie oft neue Kunden kommen
 - `CFG.frenchChance` – Anteil französischer Kunden (0.25 = jeder vierte)
-- `WATCHES` und `CARS` – Uhren und Autos im Luxus-Shop
+- `WATCHES`, `CLOTHES` und `CARS` – Uhren, Kleider und Autos in den Shops
 
 ### Aussehen der Figuren ändern
 
 Ivan und die Kunden werden in `src/art.js` gezeichnet. Ganz unten stehen
-`IVAN_SPEC` (Haut, Haare, Bart, Hemd, Weste, Hose) und `CUSTOMER_SPECS`
-(10 verschiedene Kunden mit Frisur, Brille, Kleidung). Dort kann man einfach
+`IVAN_SPEC` (Haut, Haare, Bart), `IVAN_OUTFITS` (Ivans Kleider) und `CUSTOMER_SPECS`
+(13 verschiedene Kunden mit Frisur, Brille, Kleidung). Dort kann man einfach
 Farben und Frisuren ändern.
 
 ### Eigene Bilder einsetzen
@@ -94,8 +97,7 @@ legen und in `BootScene.preload()` mit dem **gleichen Namen** laden, z.B.:
 this.load.image('ivan_front_0', 'assets/ivan.png');
 ```
 
-Wichtige Namen: `ivan_front_0/1/2` und `ivan_back_0/1/2` (Ivan stehend / laufend,
-von vorne / hinten), `p0_happy_0` … (Kunden), `ccar0`–`ccar6` (Kundenautos),
+Wichtige Namen: `p0_happy_0` … (Kunden), `ccar0`–`ccar6` (Kundenautos),
 `lux_cabrio`, `lux_limo` … (Luxusautos), `world_bg` (Hintergrund),
 `st_oven`, `st_counter`, `st_prep`, `st_laptop` (Möbel). Bilder sollten doppelt so
 gross sein wie im Spiel angezeigt.

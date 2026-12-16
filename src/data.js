@@ -35,7 +35,7 @@ const CFG = {
   frenchChance: 0.25,       // Anteil französischer Kunden
 
   // Grundlohn pro Auftrag (dazu kommt Trinkgeld)
-  pay: { pizza: 40, car: 150, door: 180 },
+  pay: { pizza: 60, car: 230, door: 270 },
 
   // Wie oft Aufträge vorkommen
   jobWeights: { pizza: 35, car: 22, door: 18, online: 25 },
@@ -62,13 +62,13 @@ const CUSTOMER_CAR_STYLES = ['sedan', 'sedan', 'suv', 'sedan', 'limo', 'sedan', 
 // Gegenstände für den Online-Verkauf.
 // titles[0] = guter Titel, titles[1] = mittel, titles[2] = schlecht
 const SELL_ITEMS = [
-  { key: 'lampe',   name: 'Alte Lampe',   min: 20,  max: 45,  color: 0xf2c14e, titles: ['Vintage-Lampe, top Zustand', 'Lampe', 'Ding mit Licht'] },
-  { key: 'velo',    name: 'Velo',         min: 120, max: 220, color: 0x3b82c4, titles: ['Velo, 21 Gänge, frisch geölt', 'velo zu verkaufen', 'Fahrzeug ohne Motor'] },
-  { key: 'zwerg',   name: 'Gartenzwerg',  min: 5,   max: 18,  color: 0xd64545, titles: ['Original Gartenzwerg, handbemalt', 'Zwerg', 'Kleiner Mann mit Mütze'] },
-  { key: 'gitarre', name: 'Gitarre',      min: 90,  max: 170, color: 0xa0522d, titles: ['Akustikgitarre inkl. Tasche', 'Gitarre billig', 'Musik-Holzding'] },
-  { key: 'tv',      name: 'Fernseher',    min: 80,  max: 160, color: 0x333344, titles: ['Flachbild-TV 40 Zoll, wie neu', 'TV', 'Kiste mit Bild'] },
-  { key: 'sessel',  name: 'Sessel',       min: 40,  max: 90,  color: 0x7a5c99, titles: ['Bequemer Lesesessel', 'Sessel gebraucht', 'Sitzmöbel (riecht etwas)'] },
-  { key: 'konsole', name: 'Spielkonsole', min: 110, max: 200, color: 0x222222, titles: ['Spielkonsole mit 2 Controllern', 'Konsole', 'Gamebox irgendwas'] },
+  { key: 'lampe',   name: 'Alte Lampe',   min: 30,  max: 70,  color: 0xf2c14e, titles: ['Vintage-Lampe, top Zustand', 'Lampe', 'Ding mit Licht'] },
+  { key: 'velo',    name: 'Velo',         min: 180, max: 330, color: 0x3b82c4, titles: ['Velo, 21 Gänge, frisch geölt', 'velo zu verkaufen', 'Fahrzeug ohne Motor'] },
+  { key: 'zwerg',   name: 'Gartenzwerg',  min: 10,  max: 30,  color: 0xd64545, titles: ['Original Gartenzwerg, handbemalt', 'Zwerg', 'Kleiner Mann mit Mütze'] },
+  { key: 'gitarre', name: 'Gitarre',      min: 140, max: 260, color: 0xa0522d, titles: ['Akustikgitarre inkl. Tasche', 'Gitarre billig', 'Musik-Holzding'] },
+  { key: 'tv',      name: 'Fernseher',    min: 120, max: 240, color: 0x333344, titles: ['Flachbild-TV 40 Zoll, wie neu', 'TV', 'Kiste mit Bild'] },
+  { key: 'sessel',  name: 'Sessel',       min: 60,  max: 140,  color: 0x7a5c99, titles: ['Bequemer Lesesessel', 'Sessel gebraucht', 'Sitzmöbel (riecht etwas)'] },
+  { key: 'konsole', name: 'Spielkonsole', min: 170, max: 300, color: 0x222222, titles: ['Spielkonsole mit 2 Controllern', 'Konsole', 'Gamebox irgendwas'] },
 ];
 
 const BUYER_NAMES = ['Anna', 'Marco', 'Sabine', 'Luca', 'Petra', 'Reto', 'Mehmet', 'Nina', 'Jonas', 'Elif'];
@@ -81,13 +81,34 @@ const BUYER_TEXTS = [
 ];
 
 // Luxus-Shop (erfundene Marken)
+// size = wie gross die Uhr an Ivans Arm ist, sparkle = glitzert im Spiel
 const WATCHES = [
-  { key: 'tikko',   name: 'Tikko Plastik',  price: 150,   color: 0x46b3e6 },
-  { key: 'sport',   name: 'Sportchrono',    price: 900,   color: 0x9aa5b1 },
-  { key: 'taucher', name: 'Taucher Stahl',  price: 2800,  color: 0x1f6feb },
-  { key: 'krone',   name: 'Goldene Krone',  price: 8500,  color: 0xe0b23a },
-  { key: 'diamant', name: 'Diamant Royale', price: 22000, color: 0xb9f2ff },
+  { key: 'tikko',   name: 'Tikko Plastik',      price: 200,    size: 1.0,  sparkle: false },
+  { key: 'sport',   name: 'Sport-Chrono',       price: 1500,   size: 1.12, sparkle: false },
+  { key: 'taucher', name: 'Taucheruhr',         price: 6000,   size: 1.25, sparkle: false },
+  { key: 'krone',   name: 'Goldene Krone',      price: 25000,  size: 1.4,  sparkle: true },
+  { key: 'diamant', name: 'Diamant Royale',     price: 90000,  size: 1.55, sparkle: true },
+  { key: 'platin',  name: 'Platin Meisterwerk', price: 250000, size: 1.7,  sparkle: true },
 ];
+
+// Kleider, die Ivan tragen kann ('weste' hat er schon)
+const CLOTHES = [
+  { key: 'weste',   name: 'Hemd & Weste', price: 0 },
+  { key: 'trainer', name: 'Trainer',      price: 900 },
+  { key: 'hawaii',  name: 'Hawaiihemd',   price: 1800 },
+  { key: 'leder',   name: 'Lederjacke',   price: 7500 },
+  { key: 'anzug',   name: 'Massanzug',    price: 15000 },
+  { key: 'pelz',    name: 'Pelzmantel',   price: 45000 },
+  { key: 'gold',    name: 'Goldanzug',    price: 120000 },
+];
+const OUTFIT_COMMENTS = {
+  trainer: ['Sportlich heute, Ivan!', 'Gehst du nachher joggen?'],
+  hawaii: ['Ferienstimmung, Ivan?', 'Aloha, Ivan!'],
+  leder: ['Cooler Look, Ivan!', 'Wie ein Rockstar!'],
+  anzug: ['Schicker Anzug, Ivan!', 'Hast du heute eine Hochzeit?'],
+  pelz: ['Wow, ein Pelzmantel!', 'Ivan, ist dir kalt? Haha!'],
+  gold: ['Ivan, du glänzt ja!', 'Ich brauche eine Sonnenbrille!'],
+};
 
 const CARS = [
   { key: 'cabrio',  name: 'Cabrio Sole',         price: 4500,   color: 0xf2c14e, style: 'cabrio',  len: 84 },

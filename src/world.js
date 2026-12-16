@@ -7,12 +7,13 @@ const L = {
   hudH: 46,
   // obere Häuserreihe
   buildings: [
-    { cx: 120, type: 'house', wall: '#f3e3c3', roof: '#b5523b', door: '#8b5a2b', shutter: '#5b8c5a' },
-    { cx: 360, type: 'house', wall: '#dfe9f2', roof: '#4f5d75', door: '#3b5b8c', shutter: '#c0392b' },
-    { cx: 600, type: 'house', wall: '#f6d8c8', roof: '#8e3b2f', door: '#6d4c41', shutter: '#2a9d8f' },
-    { cx: 840, type: 'boutique' },
+    { cx: 96,  type: 'house', wall: '#f3e3c3', roof: '#b5523b', door: '#8b5a2b', shutter: '#5b8c5a' },
+    { cx: 288, type: 'house', wall: '#dfe9f2', roof: '#4f5d75', door: '#3b5b8c', shutter: '#c0392b' },
+    { cx: 480, type: 'house', wall: '#f6d8c8', roof: '#8e3b2f', door: '#6d4c41', shutter: '#2a9d8f' },
+    { cx: 672, type: 'mode' },
+    { cx: 864, type: 'boutique' },
   ],
-  bW: 196,
+  bW: 172,
   bTop: 52,
   bBase: 196,
   doorSpotY: 216,
@@ -69,9 +70,13 @@ const World = {
     grass.addColorStop(0, '#7fb86a'); grass.addColorStop(1, '#93c97c');
     ctx.fillStyle = grass; ctx.fillRect(0, 46, 960, 160);
     // Bäume zwischen den Häusern
-    [[2, 120], [240, 110], [480, 118], [720, 112], [958, 120]].forEach(([x, y]) => World.tree(ctx, x, y));
+    [[2, 120], [192, 112], [384, 118], [576, 110], [768, 116], [958, 120]].forEach(([x, y]) => World.tree(ctx, x, y));
     // Gebäude
-    L.buildings.forEach((b) => (b.type === 'boutique' ? World.boutique(ctx, b) : World.house(ctx, b, L.buildings.indexOf(b) + 1)));
+    L.buildings.forEach((b, i) => {
+      if (b.type === 'boutique') World.boutique(ctx, b);
+      else if (b.type === 'mode') World.modeShop(ctx, b);
+      else World.house(ctx, b, i + 1);
+    });
 
     // Trottoir oben
     World.sidewalk(ctx, 196, 26);
@@ -170,18 +175,19 @@ const World = {
     ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(x + 1, 94, w - 2, 6);
     Art.rr(ctx, x, base - 8, w, 8, 1, Art.shade(b.wall, -0.25), OUTLINE, 1);
     // Fenster
-    [x + 22, x + w - 62].forEach((wx) => {
-      Art.rr(ctx, wx - 8, 108, 8, 38, 1, b.shutter, OUTLINE, 0.8);
-      Art.rr(ctx, wx + 40, 108, 8, 38, 1, b.shutter, OUTLINE, 0.8);
-      Art.rr(ctx, wx, 106, 40, 42, 2, '#ffffff', OUTLINE, 1);
-      const g = ctx.createLinearGradient(wx, 108, wx + 40, 146);
+    [x + 21, x + w - 55].forEach((wx) => {
+      const ww = 34;
+      Art.rr(ctx, wx - 7, 108, 7, 38, 1, b.shutter, OUTLINE, 0.8);
+      Art.rr(ctx, wx + ww, 108, 7, 38, 1, b.shutter, OUTLINE, 0.8);
+      Art.rr(ctx, wx, 106, ww, 42, 2, '#ffffff', OUTLINE, 1);
+      const g = ctx.createLinearGradient(wx, 108, wx + ww, 146);
       g.addColorStop(0, '#cfeeff'); g.addColorStop(1, '#7fb6dc');
-      Art.rrPath(ctx, wx + 3, 109, 34, 36, 1); ctx.fillStyle = g; ctx.fill();
-      Art.line(ctx, wx + 20, 109, wx + 20, 145, '#ffffff', 2);
-      Art.line(ctx, wx + 3, 127, wx + 37, 127, '#ffffff', 2);
+      Art.rrPath(ctx, wx + 3, 109, ww - 6, 36, 1); ctx.fillStyle = g; ctx.fill();
+      Art.line(ctx, wx + ww / 2, 109, wx + ww / 2, 145, '#ffffff', 2);
+      Art.line(ctx, wx + 3, 127, wx + ww - 3, 127, '#ffffff', 2);
       // Blumenkasten
-      Art.rr(ctx, wx - 2, 148, 44, 8, 2, '#8d6e63', OUTLINE, 0.8);
-      ['#e63946', '#ffbe0b', '#ff70a6', '#e63946'].forEach((c, i) => Art.ell(ctx, wx + 6 + i * 10, 146, 4, 3.5, c, OUTLINE, 0.6));
+      Art.rr(ctx, wx - 2, 148, ww + 4, 8, 2, '#8d6e63', OUTLINE, 0.8);
+      ['#e63946', '#ffbe0b', '#ff70a6'].forEach((c, i) => Art.ell(ctx, wx + 7 + i * 10, 146, 4, 3.5, c, OUTLINE, 0.6));
     });
     // Tür
     World.door(ctx, b.cx, b.door);
@@ -204,50 +210,99 @@ const World = {
     const x = b.cx - L.bW / 2, w = L.bW, top = L.bTop + 8, base = L.bBase;
     // Flachdach mit Goldkante
     Art.rr(ctx, x - 4, top, w + 8, 18, 3, '#14141c', '#e0b23a', 2);
-    // Fassade
     const g = ctx.createLinearGradient(0, top + 18, 0, base);
     g.addColorStop(0, '#2b2b3a'); g.addColorStop(1, '#1b1b26');
     Art.rrPath(ctx, x, top + 16, w, base - top - 16, 2); ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.4; ctx.stroke();
     // Schild
-    Art.rr(ctx, x + 14, top + 24, w - 28, 22, 4, '#0e0e14', '#e0b23a', 1.5);
-    Art.text(ctx, 'LUXUS-BOUTIQUE', b.cx, top + 35.5, 14, '#f2d27a');
+    Art.rr(ctx, x + 10, top + 24, w - 20, 22, 4, '#0e0e14', '#e0b23a', 1.5);
+    Art.text(ctx, 'LUXUS-BOUTIQUE', b.cx, top + 35.5, 12.5, '#f2d27a');
     // Markise
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 8; i++) {
       ctx.fillStyle = i % 2 ? '#14141c' : '#e0b23a';
       ctx.beginPath();
-      ctx.moveTo(x + 10 + i * 13, 112); ctx.lineTo(x + 23 + i * 13, 112);
-      ctx.lineTo(x + 23 + i * 13, 120); ctx.quadraticCurveTo(x + 16.5 + i * 13, 125, x + 10 + i * 13, 120);
+      ctx.moveTo(x + 8 + i * 13, 112); ctx.lineTo(x + 21 + i * 13, 112);
+      ctx.lineTo(x + 21 + i * 13, 120); ctx.quadraticCurveTo(x + 14.5 + i * 13, 125, x + 8 + i * 13, 120);
       ctx.closePath(); ctx.fill();
     }
     // Schaufenster mit Uhr und Auto
-    Art.rr(ctx, x + 10, 126, 130, 62, 3, '#e0b23a', OUTLINE, 1);
-    const gl = ctx.createLinearGradient(x + 14, 130, x + 136, 184);
+    const wx = x + 8, ww = 104;
+    Art.rr(ctx, wx, 126, ww, 62, 3, '#e0b23a', OUTLINE, 1);
+    const gl = ctx.createLinearGradient(wx, 130, wx + ww, 184);
     gl.addColorStop(0, '#3a4a5e'); gl.addColorStop(1, '#1e2633');
-    Art.rrPath(ctx, x + 14, 130, 122, 54, 2); ctx.fillStyle = gl; ctx.fill();
-    // Spotlichter
+    Art.rrPath(ctx, wx + 4, 130, ww - 8, 54, 2); ctx.fillStyle = gl; ctx.fill();
     ctx.fillStyle = 'rgba(255,240,180,0.18)';
-    ctx.beginPath(); ctx.moveTo(x + 40, 130); ctx.lineTo(x + 26, 184); ctx.lineTo(x + 62, 184); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x + 104, 130); ctx.lineTo(x + 84, 184); ctx.lineTo(x + 126, 184); ctx.fill();
-    ctx.save(); ctx.translate(x + 30, 142); ctx.scale(0.9, 0.9); Art.icons.watch(ctx); ctx.restore();
-    ctx.save(); ctx.translate(x + 66, 154); ctx.scale(0.72, 0.72); Art.drawCar(ctx, 'sport', 0xd62828, 86); ctx.restore();
-    Art.rr(ctx, x + 14, 176, 122, 8, 1, '#e0b23a');
+    ctx.beginPath(); ctx.moveTo(wx + 24, 130); ctx.lineTo(wx + 12, 184); ctx.lineTo(wx + 40, 184); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(wx + 74, 130); ctx.lineTo(wx + 56, 184); ctx.lineTo(wx + 94, 184); ctx.fill();
+    ctx.save(); ctx.translate(wx + 12, 140); ctx.scale(0.42, 0.42); Art.drawWatchBig(ctx, 'krone'); ctx.restore();
+    ctx.save(); ctx.translate(wx + 38, 156); ctx.scale(0.62, 0.62); Art.drawCar(ctx, 'sport', 0xd62828, 86); ctx.restore();
+    Art.rr(ctx, wx + 4, 176, ww - 8, 8, 1, '#e0b23a');
     ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    ctx.beginPath(); ctx.moveTo(x + 18, 182); ctx.lineTo(x + 40, 132); ctx.lineTo(x + 52, 132); ctx.lineTo(x + 30, 182); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(wx + 8, 182); ctx.lineTo(wx + 28, 132); ctx.lineTo(wx + 38, 132); ctx.lineTo(wx + 18, 182); ctx.fill();
     // Glastür
-    const dx = b.cx + 52;
-    Art.rr(ctx, dx - 18, 134, 36, 62, 3, '#e0b23a', OUTLINE, 1.2);
-    const gd = ctx.createLinearGradient(dx, 138, dx, 194);
-    gd.addColorStop(0, '#5f7a99'); gd.addColorStop(1, '#2c3a4d');
-    Art.rrPath(ctx, dx - 14, 138, 28, 56, 2); ctx.fillStyle = gd; ctx.fill();
-    Art.rr(ctx, dx + 7, 158, 3, 16, 1.5, '#f2d27a', OUTLINE, 0.5);
-    // roter Teppich
-    Art.rr(ctx, dx - 16, base - 2, 32, 10, 2, '#c62828', OUTLINE, 0.8);
-    // Pflanzen
-    [dx - 30, dx + 30].forEach((px) => {
-      Art.rr(ctx, px - 6, base - 16, 12, 14, 2, '#e0b23a', OUTLINE, 0.8);
-      Art.ell(ctx, px, base - 22, 8, 10, '#2e7d32', OUTLINE, 0.8);
+    World.glassDoor(ctx, b.cx + 50, base, '#e0b23a');
+    Art.rr(ctx, b.cx + 34, base - 2, 32, 10, 2, '#c62828', OUTLINE, 0.8);
+    World.pot(ctx, b.cx + 78, base, '#e0b23a');
+  },
+
+  // Kleider-Shop
+  modeShop(ctx, b) {
+    const x = b.cx - L.bW / 2, w = L.bW, top = L.bTop + 4, base = L.bBase;
+    // Dach mit Zinnen
+    Art.rr(ctx, x - 4, top, w + 8, 16, 3, '#ad1457', OUTLINE, 1.4);
+    for (let i = 0; i < 9; i++) Art.ell(ctx, x + 6 + i * 20, top + 16, 9, 4, '#ad1457');
+    // Fassade
+    Art.rr(ctx, x, top + 14, w, base - top - 14, 2, '#fdeef4', OUTLINE, 1.4);
+    ctx.fillStyle = 'rgba(173,20,87,0.07)';
+    for (let xx = x + 10; xx < x + w; xx += 20) ctx.fillRect(xx, top + 22, 8, base - top - 30);
+    // Schild
+    Art.rr(ctx, x + 14, top + 24, w - 28, 22, 11, '#ad1457', '#ffffff', 1.5);
+    Art.text(ctx, 'KLEIDER-SHOP', b.cx, top + 35.5, 13, '#ffffff');
+    // Markise rosa-weiss
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? '#ffffff' : '#ec407a';
+      ctx.beginPath();
+      ctx.moveTo(x + 8 + i * 13, 108); ctx.lineTo(x + 21 + i * 13, 108);
+      ctx.lineTo(x + 21 + i * 13, 117); ctx.quadraticCurveTo(x + 14.5 + i * 13, 122, x + 8 + i * 13, 117);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.8; ctx.strokeRect(x + 8, 108, 104, 9);
+    // Schaufenster mit zwei Schaufensterpuppen (Anzug & Pelzmantel)
+    const wx = x + 8, ww = 104;
+    Art.rr(ctx, wx, 124, ww, 66, 3, '#ffffff', OUTLINE, 1);
+    const gl = ctx.createLinearGradient(wx, 128, wx + ww, 186);
+    gl.addColorStop(0, '#e1f5fe'); gl.addColorStop(1, '#b3e5fc');
+    Art.rrPath(ctx, wx + 4, 128, ww - 8, 58, 2); ctx.fillStyle = gl; ctx.fill();
+    [[wx + 30, 'anzug'], [wx + 74, 'pelz']].forEach(([mx, outfit]) => {
+      ctx.save();
+      ctx.translate(mx - 12, 130); ctx.scale(0.75, 0.75);
+      const spec = Object.assign({ skin: '#e0e0e0', hair: null }, IVAN_OUTFITS[outfit]);
+      Art.drawPerson(ctx, spec, {});
+      ctx.restore();
     });
+    // Kleiderständer
+    Art.line(ctx, wx + 46, 140, wx + 58, 140, '#9e9e9e', 1.2);
+    ['#ff7043', '#1e3a8a', '#d4a72c'].forEach((c, i) => Art.rr(ctx, wx + 45 + i * 4.5, 141, 4, 12, 1.5, c, OUTLINE, 0.5));
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.beginPath(); ctx.moveTo(wx + 8, 184); ctx.lineTo(wx + 28, 130); ctx.lineTo(wx + 36, 130); ctx.lineTo(wx + 16, 184); ctx.fill();
+    // Tür
+    World.glassDoor(ctx, b.cx + 50, base, '#ad1457');
+    World.pot(ctx, b.cx + 78, base, '#ec407a');
+  },
+
+  glassDoor(ctx, dx, base, frame) {
+    Art.rr(ctx, dx - 18, base - 62, 36, 62, 3, frame, OUTLINE, 1.2);
+    const gd = ctx.createLinearGradient(dx, base - 58, dx, base - 2);
+    gd.addColorStop(0, '#5f7a99'); gd.addColorStop(1, '#2c3a4d');
+    Art.rrPath(ctx, dx - 14, base - 58, 28, 56, 2); ctx.fillStyle = gd; ctx.fill();
+    Art.rr(ctx, dx + 7, base - 38, 3, 16, 1.5, '#f2d27a', OUTLINE, 0.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.moveTo(dx - 12, base - 6); ctx.lineTo(dx - 2, base - 56); ctx.lineTo(dx + 4, base - 56); ctx.lineTo(dx - 6, base - 6); ctx.fill();
+  },
+
+  pot(ctx, px, base, color) {
+    Art.rr(ctx, px - 6, base - 16, 12, 14, 2, color, OUTLINE, 0.8);
+    Art.ell(ctx, px, base - 22, 8, 10, '#2e7d32', OUTLINE, 0.8);
   },
 
   // ---------------- Möbel & Geräte (eigene Sprites, damit Ivan dahinter laufen kann) ----------------
