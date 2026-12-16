@@ -34,6 +34,9 @@ bezahlten GitHub-Konto. Sonst das Repository auf *public* stellen.
 - **Abgeben-Knopf** oben in der Leiste: Hat Ivan eine Pizza in der Hand, steht dort
   «In den Ofen» oder «Abgeben». Antippen – Ivan läuft hin und erledigt es.
   Ein gelber Pfeil zeigt, wohin er läuft.
+- **Ofen voll?** Ist eine Pizza im Ofen fertig (oder verbrannt), wird sie beim Reinschieben
+  automatisch gegen die neue getauscht. Backen noch beide, kann Ivan die rohe Pizza am
+  Arbeitstisch ablegen (Knopf zeigt dann «Ablegen») und später dort wieder aufnehmen.
 - Ab und zu kommen **Franzosen** vorbei – mit Baskenmütze, Baguette und Fähnchen.
   Bonjour!
 - Die Zeit läuft immer weiter – auch während der Minispiele.

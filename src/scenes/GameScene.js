@@ -121,6 +121,7 @@ class GameScene extends Phaser.Scene {
     this.queue = [];
     this.bench = [null, null, null];
     this.oven = [null, null];
+    this.shelf = [];            // abgelegte rohe Pizzas auf dem Arbeitstisch (max. 2)
     this.bays = [null, null];
     this.unlisted = [];
     this.listings = [];
@@ -175,6 +176,10 @@ class GameScene extends Phaser.Scene {
       b.bg.setDepth(L.oven.base + 2); b.fill.setDepth(L.oven.base + 2); b.setVisible(false);
       return b;
     });
+
+    // Abgelegte Pizzas auf dem Arbeitstisch
+    this.shelfImgs = [0, 1].map((i) => UI.img(this, L.prep.cx - 16 + i * 30, L.prep.base - 38, 'ic_raw', 0.62)
+      .setDepth(L.prep.base + 1).setVisible(false));
 
     // Laptop: Kiste mit Sachen und Nachrichten-Hinweis
     this.boxImg = UI.img(this, L.laptop.cx + 36, L.laptop.base - 40, 'ic_box', 0.8).setDepth(L.laptop.base + 1);
@@ -393,7 +398,29 @@ class GameScene extends Phaser.Scene {
   quickAction() {
     if (this.busy || this.ended) return;
     if (!this.carry) return this.toast('Ivan hat gerade nichts in den Händen.');
+    if (this.carry.type === 'raw' && !this.ovenCanTake()) {
+      this.toast('Ofen voll – Ivan legt die Pizza am Arbeitstisch ab.');
+      return this.goTo('prep');
+    }
     this.goTo(this.carry.type === 'raw' ? 'oven' : 'counter');
+  }
+
+  // Ofenplatz, an dem man tauschen kann (fertig oder verbrannt), sonst -1
+  swapSlot() {
+    let best = -1;
+    this.oven.forEach((sl, i) => {
+      if (!sl) return;
+      if (sl.burnt || sl.t >= CFG.bakeDone || sl.order.state === 'cancelled') {
+        if (best < 0 || sl.t > this.oven[best].t) best = i;
+      }
+    });
+    return best;
+  }
+
+  ovenCanTake() { return this.oven.indexOf(null) >= 0 || this.swapSlot() >= 0; }
+
+  updateShelf() {
+    this.shelfImgs.forEach((img, i) => img.setVisible(i < this.shelf.length));
   }
 
   tapRing(x, y) {
@@ -749,6 +776,7 @@ class GameScene extends Phaser.Scene {
       this.customerLeave(o, false, 'Zu langsam!');
     } else if (o.type === 'pizza') {
       this.bench[o.benchSlot] = null;
+      if (this.shelf.includes(o)) { this.shelf = this.shelf.filter((x) => x !== o); this.updateShelf(); }
       this.customerLeave(o, false, 'Wo bleibt meine Pizza?!');
     } else if (o.type === 'car') {
       UI.floatText(this, o.car.x, o.car.y - 60, 'Hup! Hup!', '#ff8a80');
@@ -791,7 +819,26 @@ class GameScene extends Phaser.Scene {
 
   // ---------- Pizza ----------
   usePrep() {
-    if (this.carry) return this.toast('Hände voll! Zuerst abgeben.');
+    // rohe Pizza ablegen
+    if (this.carry && this.carry.type === 'raw') {
+      if (this.carry.order.state === 'cancelled') { this.setCarry(null); return this.toast('Der Kunde ist schon weg – Pizza weggeworfen.'); }
+      if (this.shelf.length >= 2) return this.toast('Auf dem Tisch ist kein Platz mehr.');
+      this.shelf.push(this.carry.order);
+      this.setCarry(null);
+      this.updateShelf();
+      Sfx.ok(this);
+      return this.toast('Pizza abgelegt – später hier wieder aufnehmen.');
+    }
+    if (this.carry) return this.toast('Fertige Pizza in der Hand – zuerst an der Theke abgeben!');
+    // abgelegte Pizza wieder aufnehmen
+    while (this.shelf.length) {
+      const o = this.shelf.shift();
+      this.updateShelf();
+      if (o.state === 'cancelled') { this.toast('Der Kunde ist weg – Pizza weggeworfen.'); continue; }
+      this.setCarry({ type: 'raw', order: o });
+      Sfx.ok(this);
+      return this.toast('Pizza aufgenommen – ab in den Ofen!');
+    }
     const o = this.orders.find((x) => x.type === 'pizza' && x.state === 'needPrep');
     if (!o) return this.toast('Keine Pizza-Bestellung offen.');
     this.openMini('PizzaPrep', o, { toppings: o.toppings }, () => {
@@ -807,13 +854,26 @@ class GameScene extends Phaser.Scene {
         this.setCarry(null);
         return this.toast('Der Kunde ist schon weg – Pizza weggeworfen.');
       }
-      const s = this.oven.indexOf(null);
-      if (s < 0) return this.toast('Der Ofen ist voll!');
+      let s = this.oven.indexOf(null);
+      let msg = 'Pizza im Ofen – behalte sie im Auge!';
+      let takeOut = null;
+      if (s < 0) {
+        // Ofen voll: fertige oder verbrannte Pizza gegen die neue tauschen
+        s = this.swapSlot();
+        if (s < 0) {
+          return this.toast('Ofen voll und noch nichts fertig – lege die Pizza am Arbeitstisch ab.');
+        }
+        const old = this.oven[s];
+        if (old.burnt) msg = 'Verbrannte Pizza raus, neue rein!';
+        else if (old.order.state === 'cancelled') msg = 'Neue Pizza rein (die alte wollte niemand mehr).';
+        else { takeOut = old.order; msg = 'Getauscht: fertige Pizza raus, neue rein – jetzt abgeben!'; }
+      }
       this.oven[s] = { order: this.carry.order, t: 0, burnt: false };
       this.carry.order.state = 'baking';
       this.setCarry(null);
+      if (takeOut) { takeOut.state = 'ready'; this.setCarry({ type: 'baked', order: takeOut }); }
       Sfx.ok(this);
-      return this.toast('Pizza im Ofen – behalte sie im Auge!');
+      return this.toast(msg);
     }
     if (this.carry) return this.toast('Hände voll! Zuerst die Pizza abgeben.');
     let best = -1;
@@ -1111,13 +1171,14 @@ class GameScene extends Phaser.Scene {
     this.hudBox.setText(String(this.unlisted.length));
     this.boxText.setText(this.unlisted.length ? String(this.unlisted.length) : '').setVisible(this.unlisted.length > 0);
     this.boxImg.setVisible(this.unlisted.length > 0);
-    const act = this.carry ? this.carry.type : 'free';
+    const act = !this.carry ? 'free' : this.carry.type === 'raw' && !this.ovenCanTake() ? 'rawfull' : this.carry.type;
     if (act !== this.actState) {
       this.actState = act;
       const b = this.actBtn;
       if (this.actPulse) { this.actPulse.stop(); this.actPulse = null; b.setScale(1); }
       if (act === 'free') { b.setColor(0x2c3240).setLabel('Hände frei'); b.label.setColor('#b0bec5'); }
       else if (act === 'raw') { b.setColor(0xf4a261).setLabel('In den Ofen ›'); b.label.setColor('#1d1d1d'); }
+      else if (act === 'rawfull') { b.setColor(0xffd166).setLabel('Ablegen ›'); b.label.setColor('#1d1d1d'); }
       else {
         b.setColor(0x66bb6a).setLabel('Abgeben ›'); b.label.setColor('#1d1d1d');
         this.actPulse = this.tweens.add({ targets: b, scale: 1.08, duration: 380, yoyo: true, repeat: -1 });
